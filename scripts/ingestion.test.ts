@@ -141,3 +141,43 @@ test.each(["success", "failure", "timeout"])("national run waits for the last st
 test("a truncated raw search cannot masquerade as no changes", () => {
   expect(() => parseRawHits({ status: "OK", searchresult: { summary: { count: 5 } } })).toThrow("Incomplete");
 });
+
+test("recovery bypasses an unchanged historical skip only for eligible selected IDs", async () => {
+  const t = create();
+  const { plan, stage } = internal.legiscan.recovery;
+  const options = providers();
+  options.discovered = false;
+  options.tag = false;
+  await t.mutation(internal.seed.fixtures, {});
+  await t.mutation(db.rememberSkip, { state, externalId, changeHash: sample.bill.change_hash, reason: "about AI, outside every area" });
+  await t.mutation(db.rememberSkip, { state, externalId: "42", changeHash: "veto", reason: "vetoed or failed" });
+  expect((await t.query(plan, { state })).outsideRubric).toEqual([{ externalId, textType: null }]);
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [], grades: [] });
+  const selection = { state, externalIds: [externalId, externalId, "42", "999"], gradeKeys: ["gov"] };
+  await t.mutation(stage, selection);
+  await t.mutation(stage, selection);
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [externalId], grades: [] });
+  const recovered = await t.action(sync.syncState, { state, queuedOnly: true });
+  expect(recovered.searchCalls).toBe(0);
+  expect(recovered.batch?.counts.saved).toBe(1);
+  expect((await t.mutation(stage, selection)).externalIds).toEqual([]);
+  expect(await t.query(db.skippedBills, { state })).toEqual({ "42": "veto" });
+});
+
+test("reconcile an older grade without rewriting the bill or calling LegiScan", async () => {
+  const t = create();
+  const { plan, stage } = internal.legiscan.recovery;
+  providers();
+  await t.mutation(internal.seed.fixtures, {});
+  await t.action(sync.syncState, { state });
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("stateRegulationAreaGrades").unique())!;
+    await ctx.db.patch(row._id, { gradedAt: "2021-01-01" });
+  });
+  expect((await t.query(plan, { state })).staleGrades).toEqual(["gov"]);
+  await t.mutation(stage, { state, externalIds: [], gradeKeys: ["gov"] });
+  const result = await t.action(sync.syncState, { state, queuedOnly: true });
+  expect(result.batch?.retiered).toBe(1);
+  expect(result.batch?.counts.legiscanCalls).toBe(0);
+  expect((await t.query(plan, { state })).staleGrades).toEqual([]);
+});

@@ -9,14 +9,16 @@ import { recomputeStates } from "../scores";
 
 export const enqueueBills = internalMutation({
   args: { state: v.string(), externalIds: v.array(v.string()) },
-  handler: async (ctx, { state, externalIds }) => {
-    for (const externalId of new Set(externalIds)) {
-      const existing = await ctx.db.query("billQueue")
-        .withIndex("by_external_id", (q) => q.eq("externalId", externalId)).unique();
-      if (!existing) await ctx.db.insert("billQueue", { state, externalId });
-    }
-  },
+  handler: (ctx, { state, externalIds }) => queueBills(ctx, state, externalIds),
 });
+
+export async function queueBills(ctx: MutationCtx, state: string, externalIds: string[]) {
+  for (const externalId of new Set(externalIds)) {
+    const existing = await ctx.db.query("billQueue")
+      .withIndex("by_external_id", (q) => q.eq("externalId", externalId)).unique();
+    if (!existing) await ctx.db.insert("billQueue", { state, externalId });
+  }
+}
 
 export const pendingWork = internalQuery({
   args: { state: v.string() },
@@ -39,7 +41,7 @@ function gradeMarker(ctx: QueryCtx, state: string, key: string) {
     .withIndex("by_state_area", (q) => q.eq("state", state).eq("regulationArea", key)).unique();
 }
 
-async function invalidate(ctx: MutationCtx, state: string, keys: string[]) {
+export async function invalidate(ctx: MutationCtx, state: string, keys: string[]) {
   for (const regulationArea of new Set(keys)) {
     const previous = await gradeMarker(ctx, state, regulationArea);
     if (previous) await ctx.db.delete(previous._id);
