@@ -174,18 +174,20 @@ type RawDescription = {
 };
 
 export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
-  if (input.areas.length === 0) throw new Error("describeBill: no areas tagged");
   const lines = parseBill(input.text);
   const structured = hasStructure(lines);
   const ids = structured ? citableIds(lines) : [];
   const known = new Set(ids);
 
   const result = await callWithSchema<RawDescription>(ctx, {
-    system: systemPrompt(input.areas, structured),
+    system: input.areas.length
+      ? systemPrompt(input.areas, structured)
+      : "Summarize this US state AI bill in plain English. Write a 3–7 word short title and a gist of at most 40 words. No rubric applies; return an empty regulationAreas object.",
     content: billContent(input, lines),
     schema: schema(input.areas, structured && ids.length <= MAX_ENUM_IDS ? ids : null),
   });
 
+  if (!result.shortTitle?.trim() || !result.gist?.trim()) throw new Error("Writer omitted title or gist");
   // Check the section ids the model may have invented; the areas are fixed by the schema.
   const regulationAreas: AreaText[] = input.areas.map((a) => {
     const text = result.regulationAreas?.[a.key];

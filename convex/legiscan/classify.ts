@@ -30,9 +30,9 @@ export type ClassifyResult = {
   calls: number; // Jev requests made (one per text chunk)
 };
 
-/** A bill is relevant when Jev gives at least this probability and at least one area passes. */
+/** Relevance to the tracker is independent of coverage by the current rubrics. */
 export const RELEVANT_MIN = 0.5;
-/** An area counts when Jev gives at least this probability that the bill sets rules in it. */
+/** Tags determine which rubrics apply, not whether an AI bill is indexed. */
 export const AREA_MIN = 0.5;
 
 /**
@@ -120,22 +120,20 @@ export function billState(input: Omit<ClassifyInput, "areas" | "text">, text: st
  */
 export function combineTags(responses: SystemOneResponse[], areas: Area[]): Omit<ClassifyResult, "calls"> {
   const max = (id: string) =>
-    Math.max(0, ...responses.map((r) => (r.answers[id] as NoulAnswer | undefined)?.noul ?? 0));
+    Math.max(...responses.map((r) => {
+      const value = (r.answers[id] as NoulAnswer | undefined)?.noul;
+      if (value === undefined || !Number.isFinite(value) || value < 0 || value > 1) {
+        throw new Error(`Invalid classifier answer for ${id}`);
+      }
+      return value;
+    }));
   const relevance = max("relevant");
   const tags = areas
     .map((a) => ({ key: a.key, probability: max(areaQuestionId(a.key)) }))
     .filter((t) => t.probability >= AREA_MIN)
     .sort((a, b) => b.probability - a.probability);
-  const relevant = relevance >= RELEVANT_MIN && tags.length > 0;
+  const relevant = relevance >= RELEVANT_MIN;
   return { relevant, relevance, regulationAreas: relevant ? tags : [] };
-}
-
-/**
- * Why a bill was dropped, for legiscanSkips. Bills that are about AI but
- * fit none of the areas are worth finding again when an area is added.
- */
-export function skipReason(relevance: number): string {
-  return relevance >= RELEVANT_MIN ? "about AI, outside every area" : "not about AI";
 }
 
 export async function classifyBill(ctx: ActionCtx, input: ClassifyInput): Promise<ClassifyResult> {

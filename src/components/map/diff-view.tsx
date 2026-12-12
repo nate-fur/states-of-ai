@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMapData } from "./data-context";
 import { buildDiff } from "@/lib/map/diff";
+import { billPath } from "@/lib/bill/types";
 import { netColor } from "@/lib/map/mode";
 import { fixedOffset } from "./motion";
 import {
@@ -353,7 +354,7 @@ export function DiffView({
           )}
           {data.bills.map((bill) => (
             <div
-              key={`${bill.stateName}-${bill.n}`}
+              key={`${bill.state}:${bill.externalId ?? bill.n}`}
               className="grid items-baseline gap-x-3.5 gap-y-1 border-b border-hair py-3"
               style={{
                 gridTemplateColumns: "22px minmax(0,78px) minmax(0,1fr) auto",
@@ -367,14 +368,18 @@ export function DiffView({
                 }}
               />
               <span className="overflow-wrap-anywhere font-map-mono text-[13px] font-medium">
-                {bill.n}
+                {bill.externalId ? (
+                  <a href={billPath({ state: bill.state, externalId: bill.externalId })} className="underline underline-offset-2">
+                    {bill.n}
+                  </a>
+                ) : bill.n}
               </span>
               <div className="flex min-w-0 flex-col gap-[3px]">
                 <span className="text-[15px] leading-[1.35] text-pretty">
                   {bill.t}
                 </span>
                 <span className="font-map-mono text-[11px] text-mute">
-                  {bill.stateName} · {bill.tagText} · {bill.d}
+                  {[bill.stateName, bill.session, bill.tagText, bill.d].filter(Boolean).join(" · ")}
                 </span>
               </div>
               <span

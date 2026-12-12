@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { convexQuery, convexUrl } from "@/lib/convex";
+import { billLabel, billPath } from "@/lib/bill/types";
 import { Tabs } from "./tabs";
 import { Table } from "./table";
 import { Facilities, type FacilityRow } from "./facilities";
@@ -64,8 +65,8 @@ export default async function DataPage() {
       dev ? convexQuery<Run[]>("pipelineRuns:list") : ([] as Run[]),
     ]);
   states.sort((a, b) => a.code.localeCompare(b.code));
-  const billNumbers = Object.fromEntries(
-    bills.map((b) => [b.externalId, b.number]),
+  const billLabels = Object.fromEntries(
+    bills.map((b) => [b.externalId, billLabel(b)]),
   );
 
   const tabs = [
@@ -111,7 +112,7 @@ export default async function DataPage() {
       title: "Takeaways",
       count: takeaways.length,
       content: (
-        <Takeaways rows={takeaways} areas={areas} billNumbers={billNumbers} />
+        <Takeaways rows={takeaways} areas={areas} billLabels={billLabels} />
       ),
     },
     {
@@ -126,9 +127,11 @@ export default async function DataPage() {
             g.regulationArea,
             g.tier,
             g.note ?? "",
-            (g.basisBillIds ?? [])
-              .map((id) => billNumbers[id] ?? id)
-              .join(", "),
+            (g.basisBillIds ?? []).map((externalId) => (
+              <a key={externalId} href={billPath({ state: g.state, externalId })} className="block underline">
+                {billLabels[externalId] ?? externalId}
+              </a>
+            )),
             g.gradedAt ?? "",
           ]}
         />

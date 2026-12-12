@@ -117,6 +117,21 @@ export default defineSchema({
     .index("by_state", ["state"])
     .index("by_external_id", ["externalId"]),
 
+  // Work survives capped searches, interrupted actions and session rollover.
+  billQueue: defineTable({
+    state: v.string(),
+    externalId: v.string(),
+  })
+    .index("by_state", ["state"])
+    .index("by_external_id", ["externalId"]),
+
+  // Replacing the marker gives new work a different id. A slow grader
+  // cannot acknowledge a bill change that arrived while it was running.
+  gradeQueue: defineTable({
+    state: v.string(),
+    regulationArea: v.string(),
+  }).index("by_state_area", ["state", "regulationArea"]),
+
   regulationAreas: defineTable({
     key: v.string(),
     label: v.string(),
@@ -136,11 +151,14 @@ export default defineSchema({
 
   pipelineRuns: defineTable({
     job: v.string(),
+    parentId: v.optional(v.id("pipelineRuns")),
     startedAt: v.number(),
     finishedAt: v.optional(v.number()),
     ok: v.optional(v.boolean()),
     summary: v.string(),
-  }).index("by_job", ["job"]),
+  })
+    .index("by_job", ["job"])
+    .index("by_parent", ["parentId"]),
 
   stateRegulationAreaGrades: defineTable({
     state: v.string(), // states.code

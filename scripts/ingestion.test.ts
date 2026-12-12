@@ -1,0 +1,203 @@
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { internal } from "../convex/_generated/api";
+import schema from "../convex/schema";
+import { AREAS, STATES } from "../convex/seedData";
+import { parseRawHits } from "../convex/legiscan/parse";
+import sample from "../data/samples/legiscan/bills/CA_SB524_1978757.json";
+import text from "../data/samples/legiscan/bills/CA_SB524_text.json";
+
+const modules = import.meta.glob("../convex/**/*.ts");
+const create = () => convexTest(schema, modules);
+const { db, sync } = internal.legiscan;
+const state = "CA";
+const externalId = String(sample.bill.bill_id);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  for (const key of ["LEGISCAN_API_KEY", "OPENAI_API_KEY", "TYPESAFE_API_KEY"]) vi.stubEnv(key, "unit-test");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+// Exercise the real actions, parsing, storage, and mutations, mocking only providers.
+function providers() {
+  const options = { tag: true, failNote: false, failWriter: false, discovered: true };
+  const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    const target = new URL(url);
+    if (target.hostname === "api.legiscan.com") {
+      switch (target.searchParams.get("op")) {
+        case "getSearchRaw": {
+          const results = options.discovered ? [search] : [];
+          return Response.json({ status: "OK", searchresult: { summary: { count: results.length }, results } });
+        }
+        case "getBill": return Response.json(sample);
+        case "getBillText": return Response.json(text);
+      }
+    }
+    const body = JSON.parse(String(init.body));
+    if (target.hostname === "api.typesafe.ai") {
+      const level = { probabilities: { "2": 1 }, confidence: 1 };
+      const answers = body.questions.tier
+        ? { tier: level, bill_0: level }
+        : Object.fromEntries(Object.keys(body.questions).map((k) => [
+            k, { noul: k === "relevant" || (options.tag && k === "area_gov") ? 0.98 : 0.01 },
+          ]));
+      return Response.json({ answers });
+    }
+    if (target.hostname !== "api.openai.com") throw new Error(`Unexpected provider ${target.hostname}`);
+    const note = body.text.format.name === "tier_note";
+    if (note ? options.failNote : options.failWriter) return Response.json({ error: { message: "sensitive" } }, { status: 401 });
+    const value = note ? { note: "SB 524" } : {
+      shortTitle: "Police AI use", gist: "Report AI use.",
+      regulationAreas: options.tag ? { gov: { summary: "Disclosures", takeaways: [] } } : {},
+    };
+    return Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }] });
+  }));
+  return options;
+}
+
+test("a failed grade retries after the bill's hash is already saved and updates scores", async () => {
+  const t = create();
+  const options = providers();
+  await t.mutation(internal.seed.fixtures, {});
+  options.failNote = true;
+  const first = await t.action(sync.syncState, { state });
+  expect(first.batch?.counts.saved).toBe(1);
+  expect(first.batch?.counts.errors[0]).toContain("401");
+  expect(first.batch?.counts.errors[0]).not.toContain("sensitive");
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [], grades: ["gov"] });
+  options.failNote = false;
+  const retry = await t.action(sync.syncState, { state });
+  expect(retry.unchanged).toBe(1);
+  expect(retry.batch?.retiered).toBe(1);
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [], grades: [] });
+  const grade = await t.run((ctx) => ctx.db.query("stateRegulationAreaGrades").unique());
+  expect(grade?.basisBillIds).toEqual([externalId]);
+  const ca = await t.run((ctx) => ctx.db.query("states").withIndex("by_code", (q) => q.eq("code", state)).unique());
+  expect(ca?.aiRegulation?.summary).toBe(`1 of ${AREAS.length} areas graded.`);
+  expect(ca?.verifiedAt).toBeUndefined();
+});
+
+test("writer failure preserves the old text and retries even after a session rolls over", async () => {
+  const t = create();
+  const options = providers();
+  await t.mutation(internal.seed.fixtures, {});
+  await t.action(sync.syncState, { state });
+  const old = await t.run(async (ctx) => {
+    const bill = (await ctx.db.query("bills").unique())!;
+    const row = (await ctx.db.query("billTexts").unique())!;
+    await ctx.db.patch(bill._id, { textHash: "old", changeHash: "old" });
+    await ctx.db.patch(row._id, { textHash: "old" });
+    return row.storageId;
+  });
+  options.failWriter = true;
+  expect((await t.action(sync.syncState, { state })).batch?.remaining).toBe(1);
+  expect(await t.run((ctx) => ctx.db.query("billTexts").unique())).toMatchObject({ storageId: old, textHash: "old" });
+  options.failWriter = false;
+  options.discovered = false;
+  expect((await t.action(sync.syncState, { state })).batch?.counts.saved).toBe(1);
+  expect(await t.run((ctx) => ctx.db.query("billTexts").unique())).toMatchObject({ textHash: text.text.text_hash });
+});
+
+test("an AI bill without a rubric is published without inventing a grade", async () => {
+  const t = create();
+  providers().tag = false;
+  await t.mutation(internal.seed.fixtures, {});
+  await t.action(sync.syncState, { state });
+  expect(await t.run((ctx) => ctx.db.query("bills").unique())).toMatchObject({ externalId, regulationAreas: [] });
+  expect(await t.run((ctx) => ctx.db.query("stateRegulationAreaGrades").collect())).toHaveLength(0);
+});
+
+test("a newer change supersedes a grade already in flight", async () => {
+  const t = create();
+  const key = { state, regulationArea: "gov" };
+  await t.mutation(db.queueGrades, { state, keys: ["gov"] });
+  const { markerId } = await t.query(db.billsForArea, key);
+  await t.mutation(db.queueGrades, { state, keys: ["gov"] });
+  await expect(t.mutation(db.upsertGrade, { ...key, markerId, tier: 1, note: "", basisBillIds: [] })).rejects.toThrow("inputs changed");
+  expect((await t.query(db.pendingWork, { state })).grades).toEqual(["gov"]);
+});
+
+test.each(["success", "failure", "timeout"])("national run waits for the last state: %s", async (outcome) => {
+  const t = create();
+  const { parentId } = await t.mutation(internal.pipelineRuns.scheduleStates, { maxTotal: 50 });
+  const children = await t.run((ctx) => ctx.db.query("pipelineRuns").withIndex("by_parent", (q) => q.eq("parentId", parentId)).collect());
+  expect(children).toHaveLength(STATES.length);
+  const last = children.pop()!;
+  for (const row of children) await t.mutation(internal.pipelineRuns.finish, { id: row._id, ok: true, summary: "done" });
+  expect((await t.run((ctx) => ctx.db.get(parentId)))?.ok).toBeUndefined();
+  if (outcome === "timeout") await t.mutation(internal.pipelineRuns.expire, { parentId });
+  else await t.mutation(internal.pipelineRuns.finish, { id: last._id, ok: outcome === "success", summary: "done" });
+  expect((await t.run((ctx) => ctx.db.get(parentId)))?.ok).toBe(outcome === "success");
+  expect((await t.run((ctx) => ctx.db.get(last._id)))?.ok).toBe(outcome === "success");
+});
+
+test("a truncated raw search cannot masquerade as no changes", () => {
+  expect(() => parseRawHits({ status: "OK", searchresult: { summary: { count: 5 } } })).toThrow("Incomplete");
+});
+
+test("a capped multi-page search persists the remainder and cannot report success", async () => {
+  const t = create();
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const params = new URL(url).searchParams;
+    if (params.get("op") === "getSearchRaw") {
+      const id = Number(params.get("page"));
+      return Response.json({ status: "OK", searchresult: {
+        summary: { count: 2, page_total: "2" }, results: [{ bill_id: id, change_hash: `hash-${id}` }],
+      } });
+    }
+    return Response.json({ status: "OK", bill: { ...sample.bill, status: 5, bill_id: Number(params.get("id")) } });
+  }));
+  const first = await t.action(sync.syncState, { state, maxTotal: 1 });
+  expect(first).toMatchObject({ searchCalls: 2, pending: 2, queued: 1, batch: { remaining: 1 } });
+  expect((await t.run((ctx) => ctx.db.query("pipelineRuns").unique()))?.ok).toBe(false);
+  expect((await t.query(db.pendingWork, { state })).bills).toEqual(["2"]);
+  const retry = await t.action(sync.syncState, { state, queuedOnly: true });
+  expect(retry.batch?.remaining).toBe(0);
+});
+
+test("recovery bypasses an unchanged historical skip only for eligible selected IDs", async () => {
+  const t = create();
+  const { plan, stage } = internal.legiscan.recovery;
+  const options = providers();
+  options.discovered = false;
+  options.tag = false;
+  await t.mutation(internal.seed.fixtures, {});
+  await t.mutation(db.rememberSkip, { state, externalId, changeHash: sample.bill.change_hash, reason: "about AI, outside every area" });
+  await t.mutation(db.rememberSkip, { state, externalId: "42", changeHash: "veto", reason: "vetoed or failed" });
+  expect((await t.query(plan, { state })).outsideRubric).toEqual([{ externalId, textType: null }]);
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [], grades: [] });
+  const selection = { state, externalIds: [externalId, externalId, "42", "999"], gradeKeys: ["gov"] };
+  await t.mutation(stage, selection);
+  await t.mutation(stage, selection);
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [externalId], grades: [] });
+  const recovered = await t.action(sync.syncState, { state, queuedOnly: true });
+  expect(recovered.searchCalls).toBe(0);
+  expect(recovered.batch?.counts.saved).toBe(1);
+  expect((await t.mutation(stage, selection)).externalIds).toEqual([]);
+  expect(await t.query(db.skippedBills, { state })).toEqual({ "42": "veto" });
+});
+
+test("reconcile an older grade without rewriting the bill or calling LegiScan", async () => {
+  const t = create();
+  const { plan, stage } = internal.legiscan.recovery;
+  providers();
+  await t.mutation(internal.seed.fixtures, {});
+  await t.action(sync.syncState, { state });
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("stateRegulationAreaGrades").unique())!;
+    await ctx.db.patch(row._id, { gradedAt: "2021-01-01" });
+  });
+  expect((await t.query(plan, { state })).staleGrades).toEqual(["gov"]);
+  await t.mutation(stage, { state, externalIds: [], gradeKeys: ["gov"] });
+  const result = await t.action(sync.syncState, { state, queuedOnly: true });
+  expect(result.batch?.retiered).toBe(1);
+  expect(result.batch?.counts.legiscanCalls).toBe(0);
+  expect((await t.query(plan, { state })).staleGrades).toEqual([]);
+});

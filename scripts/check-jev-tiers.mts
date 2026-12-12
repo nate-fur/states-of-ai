@@ -41,7 +41,7 @@ const bills = ((await client.query(anyApi.bills.list, {})) as Bill[]).filter((b)
 // Per-area text for every bill, as billsForArea would return it.
 const byBillArea = new Map<string, { summary: string; takeaways: TierBill["takeaways"] }>();
 for (const b of bills) {
-  const d = (await client.query(anyApi.bills.detail, { state: b.state, number: b.number })) as Detail;
+  const d = (await client.query(anyApi.bills.detail, { state: b.state, externalId: b.externalId })) as Detail;
   for (const r of d?.regulationAreas ?? []) byBillArea.set(`${b.externalId}/${r.regulationArea}`, r);
 }
 console.log(`${grades.length} graded areas, ${bills.length} bills, model ${model}\n`);

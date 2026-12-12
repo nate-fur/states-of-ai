@@ -24,6 +24,9 @@ export function openaiCap(): number {
  */
 export function isOutOfBudget(message: string): boolean {
   return (
+    message.includes("HTTP 401") ||
+    message.includes("HTTP 403") ||
+    message.includes("API_KEY is not set") ||
     message.includes("monthly cap") ||
     message.includes("no credits remaining") || // OpenAI
     message.includes("insufficient_quota") || // OpenAI
@@ -74,6 +77,9 @@ export async function callWithSchema<T>(
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+  // Provider error bodies can include part of the supplied key. Never persist
+  // them in pipeline summaries, which are readable outside the deployment.
+  if (res.status === 401 || res.status === 403) throw new Error(`OpenAI: HTTP ${res.status} authorization failed`);
   const json = (await res.json()) as ResponsesResponse;
   if (!res.ok) {
     throw new Error(`OpenAI: HTTP ${res.status} ${json.error?.message ?? ""}`.trim());

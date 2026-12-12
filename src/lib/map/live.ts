@@ -14,6 +14,7 @@ type Bill = {
   externalId: string;
   state: string;
   number: string;
+  session: string;
   title: string;
   shortTitle?: string;
   status: MapBill["s"];
@@ -121,6 +122,8 @@ export async function loadLiveMapData(): Promise<LiveMapData | null> {
         if (text?.sectionCount !== undefined) meta.push(plural(text.sectionCount, "section"));
         if (text?.wordCount !== undefined) meta.push(`${text.wordCount.toLocaleString()} words`);
         return {
+          externalId: b.externalId,
+          session: b.session,
           n: b.number,
           t: b.shortTitle || b.title,
           tags: b.regulationAreas.filter((k) => areaKeys.has(k)),

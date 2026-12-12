@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { buildDetail } from "@/lib/map/derive";
+import { mapBillRef } from "@/lib/map/selection";
 import { cite } from "@/lib/bill/parse";
 import { billKey } from "@/lib/bill/types";
 import { useMapData } from "./data-context";
@@ -30,7 +31,7 @@ export function DetailRail({
   state: StateRecord | undefined;
   onClose: () => void;
   onDetail: (d: DetailSelection) => void;
-  /** Open the Bill Reader for "CA:SB 243", optionally on a takeaway's first citation. */
+  /** Open the Bill Reader for "CA:2100942", optionally on a takeaway's first citation. */
   onOpenReader: (key: string, focus?: string) => void;
   widthClass?: string;
   /** Alternate on each new selection so the entrance stagger re-runs. */
@@ -44,7 +45,7 @@ export function DetailRail({
 
   // Which policy row is expanded in the bill panel; one at a time, and
   // remembered per bill so a new selection starts collapsed.
-  const key = data?.kind === "bill" ? billKey(data.abbr, data.label) : null;
+  const key = data?.kind === "bill" && data.externalId ? billKey(data.abbr, data.externalId) : null;
   const [pol, setPol] = useState<{ key: string | null; k: string | null }>({ key: null, k: null });
   const openPol = pol.key === key ? pol.k : null;
   const setOpenPol = (next: (cur: string | null) => string | null) => setPol({ key, k: next(openPol) });
@@ -94,6 +95,9 @@ export function DetailRail({
             {data.kind === "bill" && (
               <span className="font-map-serif text-[15px] leading-[1.25] text-mute text-pretty">{data.title}</span>
             )}
+            {data.kind === "bill" && data.session && (
+              <span className="font-map-mono text-[11px] text-mute">{data.session}</span>
+            )}
             <span
               className="font-map-mono text-[11px] uppercase tracking-[0.08em]"
               style={{ color: data.statusColor }}
@@ -115,6 +119,9 @@ export function DetailRail({
                 <span>Policies</span>
                 <span>{data.buckets.length}</span>
               </div>
+              {data.buckets.length === 0 && (
+                <p className="py-3 text-[15px] text-mute">Outside the current policy rubrics. Not counted in state grades.</p>
+              )}
               {data.buckets.map((t) => {
                 const rows = bill?.regulationAreas.find((a) => a.regulationArea === t.k)?.takeaways ?? [];
                 const count = rows.length || t.takeaways;
@@ -247,10 +254,12 @@ export function DetailRail({
                 data.bills.map((b) => (
                   // With text on file the row opens the reader; otherwise the bill's own panel.
                   <button
-                    key={b.n}
+                    key={mapBillRef(b)}
                     type="button"
                     onClick={() =>
-                      b.hasText ? onOpenReader(billKey(data.abbr, b.n)) : onDetail({ abbr: data.abbr, bill: b.n })
+                      b.hasText && b.externalId
+                        ? onOpenReader(billKey(data.abbr, b.externalId))
+                        : onDetail({ abbr: data.abbr, bill: mapBillRef(b) })
                     }
                     className="grid items-baseline gap-x-3.5 gap-y-1 border-0 border-b border-hair bg-transparent px-1.5 py-3 -mx-1.5 text-left text-ink hover:bg-hover-2"
                     style={{ gridTemplateColumns: "78px 1fr" }}
@@ -259,7 +268,7 @@ export function DetailRail({
                     <span className="flex min-w-0 flex-col gap-[5px]">
                       <span className="text-[15px] leading-[1.35] text-pretty">{b.t}</span>
                       <span className="font-map-mono text-[11px]" style={{ color: b.color }}>
-                        {b.s} · {b.d}
+                        {[b.s, b.session, b.d].filter(Boolean).join(" · ")}
                       </span>
                       {b.summary && (
                         <>

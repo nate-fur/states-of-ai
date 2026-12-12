@@ -21,6 +21,7 @@ import {
 } from "@/lib/map/derive";
 import { AXIS, barAccents, netColor, sectionForMode, type MapMode } from "@/lib/map/mode";
 import type { DetailSelection, StateRecord } from "@/lib/map/types";
+import { mapBillRef } from "@/lib/map/selection";
 import {
   fixedOffset,
   useMeasuredHeight,
@@ -178,11 +179,13 @@ export function StateDossierPanel({
   });
 
   const bills = sortedBills(state.bills).map((b, i) => {
-    const active = detail?.abbr === state.abbr && "bill" in detail && detail.bill === b.n;
-    const hovered = hov === `${state.abbr}:bill:${b.n}`;
+    const ref = mapBillRef(b);
+    const active = detail?.abbr === state.abbr && detail.bill === ref;
+    const hovered = hov === `${state.abbr}:bill:${ref}`;
     const accent = b.s === "pending" ? AXIS.policy : "#14181D";
     return {
       ...b,
+      ref,
       active,
       delay: 80 + i * 45,
       rowBg: active ? accent : hovered ? "#ECEEF1" : "transparent",
@@ -598,13 +601,13 @@ export function StateDossierPanel({
               )}
               {bills.map((b) => (
                 <button
-                  key={b.n}
+                  key={b.ref}
                   type="button"
                   onClick={() => {
                     clearHover();
-                    onDetail(b.active ? null : { abbr: state.abbr, bill: b.n });
+                    onDetail(b.active ? null : { abbr: state.abbr, bill: b.ref });
                   }}
-                  onMouseEnter={() => setHov(`${state.abbr}:bill:${b.n}`)}
+                  onMouseEnter={() => setHov(`${state.abbr}:bill:${b.ref}`)}
                   onMouseLeave={() => setHov(null)}
                   className={`${rowIn} relative grid items-baseline gap-x-3.5 gap-y-1 border-0 border-b border-hair px-2 py-3 -mx-2 text-left font-inherit`}
                   style={{
@@ -622,7 +625,7 @@ export function StateDossierPanel({
                   <div className="flex min-w-0 flex-col gap-[3px]">
                     <span className="text-[15px] leading-[1.35] text-pretty">{b.t}</span>
                     <span className="font-map-mono text-[11px]" style={{ color: b.capColor }}>
-                      {b.tagText} · {b.d}
+                      {[b.session, b.tagText, b.d].filter(Boolean).join(" · ")}
                     </span>
                   </div>
                   <span

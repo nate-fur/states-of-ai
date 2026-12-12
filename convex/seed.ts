@@ -13,6 +13,8 @@ const TABLES = [
   "billRegulationAreas",
   "billTexts",
   "legiscanSkips",
+  "billQueue",
+  "gradeQueue",
   "regulationAreas",
   "stateRegulationAreaGrades",
 ] as const;

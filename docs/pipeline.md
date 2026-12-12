@@ -31,17 +31,17 @@ For each state:
    - "chatbot"
    - "data center"
 
-   Later runs use LegiScan's raw search. It returns only bill IDs and change hashes, but all of them in a single call, and that is all the hash compare needs. The first fill uses the full search instead, which is paged 50 at a time but carries each bill's last action date, so bills older than the start date (2021) are dropped before spending anything on them.
+   Later runs use LegiScan's raw search. It returns IDs and change hashes, usually in a single call. Follow additional pages and check the unique result count against the source total. The first fill uses the full search instead, which is paged 50 at a time but carries each bill's last action date, so bills older than the start date (2021) are dropped before spending anything on them.
 2. Compare each result's change hash to the one saved in Convex. Skip bills whose hash has not changed. Keep new bills and bills whose hash is different. Bills dropped on an earlier run (not about AI, vetoed or failed, no text yet) are remembered with their hash too, so they are skipped for free until something about them changes. The remaining bills are worked through in small scheduled batches, since one Convex action cannot run longer than ten minutes.
 3. For each remaining bill, get the full details. Batch these requests.
    Bills that are only introduced (LegiScan status 1, our `proposed`) are dropped here as well. Nothing grades them, so they are not worth the text or the agents; the skip is keyed to the change hash, so a bill that advances is picked up then. Bills saved as proposed before this rule (September 2026) are still in the database.
 4. Get the latest text of each bill. Titles are often vague, so the classifier needs the full text. LegiScan returns it as HTML or PDF depending on the state. HTML is stripped to plain text. PDF is converted to plain text once with a PDF library. The full text is stored in Convex file storage, with no size cap, so the classifier can be re-run later without another LegiScan call. Each text also has a hash. If the text hash matches the saved one, skip the classifier and only update the bill's status. If it differs, the stored text is replaced.
-5. Two agents read the text. First the classifier, which runs on Jev (TypeSafe's System One model). Jev does not write text; it answers typed questions with calibrated probabilities. It is asked one yes/no question per regulation area ("at least one provision of this bill regulates this subject", with the area's description and the upper lines of its rubric as examples of what counts) plus one for relevance (is AI a substantial purpose of the bill, not a passing mention). Long bills go in parts of about 40,000 characters, and each probability is the highest across the parts. A bill is kept when relevance is at least 0.5 and at least one area is; the numbers are saved with the bill. Bills that are vetoed or failed are dropped before this, and bills that are about AI but fit no area are remembered as skips under their own reason, so they are easy to find if an area is added later.
+5. Jev (TypeSafe's System One model) scores relevance and each regulation area separately. Long bills go in parts of about 40,000 characters, and each probability is the highest across the parts. Keep bills with relevance at least 0.5. Each area independently needs 0.5 to count. An AI bill outside the nine rubrics still gets a title, gist and reader, but no area annotations or contribution to a grade.
 
    Then the writer, a generative model (OpenAI, `CLASSIFIER_MODEL`), which only runs for bills that pass. The text is split into provisions, each with a stable id like `c22602-b-1` for § 22602(b)(1), and the writer sees those ids next to the text. Given the areas Jev picked, it writes a short title, a one or two sentence gist, and for each area a one-line summary plus one to five takeaways. A takeaway is a plain-English claim with the ids of the provisions that support it, so the Bill Reader can highlight them. The writer cannot add or drop areas.
 
-6. Save the bill, one row per regulation area with its summary and takeaways, and the change hash and text hash to Convex.
-7. Only re-tier areas that had a new or updated bill in this run. Skip the rest. For each of those areas, load the state's enacted bills in the area with their per-area summaries and takeaways, and ask Jev to score them against the area's five-line rubric (what tier 0 to 4 means for that area): once for the state's enacted law taken together, and once per bill on its own. The tier is the level Jev puts the most probability on; its confidence is saved with the grade, so a flat answer (a bill the rubric does not describe well) is easy to spot. The basis bills are the enacted bills that reach at least Light on their own. Pending bills do not raise a tier, so they are left out of the grading. The writer then puts the tier and its basis into a one-sentence note.
+6. Publish the bill, text pointer, annotations, hashes and grade invalidations in one transaction. A writer failure leaves the previously published version intact.
+7. Re-tier queued areas, including prior failures. For each of those areas, load the state's enacted bills in the area with their per-area summaries and takeaways, and ask Jev to score them against the area's five-line rubric (what tier 0 to 4 means for that area): once for the state's enacted law taken together, and once per bill on its own. The tier is the level Jev puts the most probability on; its confidence is saved with the grade, so a flat answer (a bill the rubric does not describe well) is easy to spot. The basis bills are the enacted bills that reach at least Light on their own. Pending bills do not raise a tier, so they are left out of the grading. The writer then puts the tier and its basis into a one-sentence note.
 
 8. Save the tiers, notes, and basis bills to Convex.
 9. Recompute the state scores for any state whose tiers changed. The AI regulation score (0 to 6) comes from the state's tiers across all areas. The data center posture score (-3 to +3) comes from the data center tier plus the state's facilities. Both use a plain formula, not an agent. The formulas are not decided yet.
@@ -56,19 +56,49 @@ flowchart TD
   TX --> TH{Text hash same as saved?}
   TH -- yes --> ST[Update status only]
   TH -- no --> CL[Classifier: Jev]
-  CL --> R{Really about AI, in at least one area?}
+  CL --> R{Really about AI?}
   R -- no --> X2[Drop]
   R -- yes --> WR[Writer: title, gist, per-area text]
   WR --> SV[Save bill, per-area summaries and takeaways, hashes]
   ST --> SV
-  SV --> CH{Any area with a new or updated bill?}
+  SV --> CH{Any grade work pending?}
   CH -- no --> X3[Done]
   CH -- yes --> TR[Tier agent per changed area: Jev, then a note]
   TR --> SC[Recompute state scores]
   SC --> X4[Done]
 ```
 
-Re-running the agents without LegiScan, from the stored texts:
+### Monitoring and recovery
+
+`npm test` generates local bindings and uses in-memory Convex with mocked providers. No deployment or paid calls are needed.
+
+The weekly `legiscan` parent stays open until all 51 children finish. Check `pipelineRuns:list` for the latest parent and failed `legiscan:XX` summaries. A watchdog fails unfinished children after two hours, including hard timeouts or memory exhaustion. A partial historical search, provider error or outstanding work prevents a successful run. Success measures completion of discovered work, not recall of every law. LegiScan's paged search can truncate at 450 hits. `verifiedAt` advances on successful scheduled state syncs, not facility updates or partial repairs.
+
+`billQueue` holds discovered IDs before applying `LEGISCAN_MAX_BILLS_PER_STATE`. Subsequent weekly syncs include older unfinished IDs even across session changes. `gradeQueue` survives unchanged bill hashes. Every new change replaces its area's marker; a concurrent older grade cannot clear a newer marker. The grade, score and acknowledgement commit together. If provider authorization fails, repair the credential in the deployment dashboard before retrying.
+
+Use the following **read-only** checks per state on the intended deployment. The plan reports historical outside-rubric skips, texts without a bill or skip, mismatched/missing text pointers, grades older than their bills and invalid basis references. Dates are a lower bound on stale grades, not proof of freshness. Preview seeds omit texts and skips; do not use them to infer production coverage.
+
+```sh
+npx convex run legiscan/recovery:plan '{"state":"CA"}'
+npx convex run legiscan/db:pendingWork '{"state":"CA"}'
+```
+
+After reviewing the plan, stage only approved IDs and area keys. `stage` rechecks eligibility and queues work for the next sync. It does not contact providers itself. Example initial recovery for CA AB 2013, AB 1405, SB 813 and SB 1159, the PA/NJ text mismatches, and stale PA/NY grades:
+
+```sh
+npx convex run legiscan/recovery:stage '{"state":"CA","externalIds":["1834299","1980302","1980543","2119723"],"gradeKeys":[]}'
+npx convex run legiscan/recovery:stage '{"state":"PA","externalIds":["2038380"],"gradeKeys":["transparency","deepfakes"]}'
+npx convex run legiscan/recovery:stage '{"state":"NJ","externalIds":["2092601","2109445"],"gradeKeys":[]}'
+npx convex run legiscan/recovery:stage '{"state":"NY","externalIds":[],"gradeKeys":["chatbots"]}'
+```
+
+To process a state's queue immediately, inspect `pendingWork` first: **all queued grades** and up to the specified number of bills can incur provider charges. This manual action bypasses the cron gate. Do not overlap with another sync for that state. Recheck the plan, queue and state run after completion; a scheduled batch is not a completed run. Use `--prod` only after verifying the target and approving production changes.
+
+```sh
+npx convex run legiscan/sync:syncState '{"state":"CA","queuedOnly":true,"maxTotal":4}'
+```
+
+### Re-running the agents without LegiScan, from the stored texts
 
 - `reclassify` re-runs the classifier (Jev) on every saved bill, or one state's, or a list of ids. Bills that no longer pass are dropped. Bills whose areas changed are handed to the writer again, since summaries and takeaways are per area; bills whose areas stayed the same keep their text and only get fresh probabilities. Touched areas are re-tiered. Use it after changing an area's description or rubric, or the thresholds. Cost: one Jev call per text part, OpenAI calls only where tags moved.
 - `redescribe` re-runs the writer on saved bills without changing their tags, then re-tiers their areas. Use it after changing the writing prompt or the generative model. Cost: one OpenAI call per bill.

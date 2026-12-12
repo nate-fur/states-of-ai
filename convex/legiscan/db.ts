@@ -2,9 +2,57 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { billStatus, takeaway } from "../schema";
 import type { TierBill } from "./tier";
+import { recomputeStates } from "../scores";
 
 // Database access for the LegiScan pipeline. Actions cannot touch ctx.db, so
 // sync.ts and rerun.ts go through these.
+
+export const enqueueBills = internalMutation({
+  args: { state: v.string(), externalIds: v.array(v.string()) },
+  handler: (ctx, { state, externalIds }) => queueBills(ctx, state, externalIds),
+});
+
+export async function queueBills(ctx: MutationCtx, state: string, externalIds: string[]) {
+  for (const externalId of new Set(externalIds)) {
+    const existing = await ctx.db.query("billQueue")
+      .withIndex("by_external_id", (q) => q.eq("externalId", externalId)).unique();
+    if (!existing) await ctx.db.insert("billQueue", { state, externalId });
+  }
+}
+
+export const pendingWork = internalQuery({
+  args: { state: v.string() },
+  handler: async (ctx, { state }) => ({
+    bills: (await ctx.db.query("billQueue").withIndex("by_state", (q) => q.eq("state", state)).collect())
+      .map((row) => row.externalId),
+    grades: (await ctx.db.query("gradeQueue").withIndex("by_state_area", (q) => q.eq("state", state)).collect())
+      .map((row) => row.regulationArea),
+  }),
+});
+
+async function acknowledgeBill(ctx: MutationCtx, externalId: string) {
+  const item = await ctx.db.query("billQueue")
+    .withIndex("by_external_id", (q) => q.eq("externalId", externalId)).unique();
+  if (item) await ctx.db.delete(item._id);
+}
+
+function gradeMarker(ctx: QueryCtx, state: string, key: string) {
+  return ctx.db.query("gradeQueue")
+    .withIndex("by_state_area", (q) => q.eq("state", state).eq("regulationArea", key)).unique();
+}
+
+export async function invalidate(ctx: MutationCtx, state: string, keys: string[]) {
+  for (const regulationArea of new Set(keys)) {
+    const previous = await gradeMarker(ctx, state, regulationArea);
+    if (previous) await ctx.db.delete(previous._id);
+    await ctx.db.insert("gradeQueue", { state, regulationArea });
+  }
+}
+
+export const queueGrades = internalMutation({
+  args: { state: v.string(), keys: v.array(v.string()) },
+  handler: (ctx, { state, keys }) => invalidate(ctx, state, keys),
+});
 
 /** Saved bills for a state, keyed by LegiScan bill_id, for the hash compare. */
 export const savedBills = internalQuery({
@@ -14,16 +62,16 @@ export const savedBills = internalQuery({
       .query("bills")
       .withIndex("by_state", (q) => q.eq("state", state))
       .collect();
-    const map: Record<
-      string,
-      { changeHash: string; textHash: string; status: string; regulationAreas: string[] }
-    > = {};
+    const texts = await ctx.db.query("billTexts").withIndex("by_state", (q) => q.eq("state", state)).collect();
+    const hashes = new Map(texts.map((t) => [t.externalId, t.textHash]));
+    const map: Record<string, { changeHash: string; textHash: string }> = {};
     for (const r of rows) {
+      // An interrupted legacy write may have already advanced the stored
+      // text. Never let the status-only shortcut preserve that mismatch.
+      if (hashes.get(r.externalId) !== r.textHash) continue;
       map[r.externalId] = {
         changeHash: r.changeHash,
         textHash: r.textHash,
-        status: r.status,
-        regulationAreas: r.regulationAreas,
       };
     }
     return map;
@@ -44,43 +92,54 @@ export const skippedBills = internalQuery({
   },
 });
 
-/** Remember a dropped bill so the next run skips it until its change hash moves. */
-export const rememberSkip = internalMutation({
-  args: { externalId: v.string(), state: v.string(), changeHash: v.string(), reason: v.string() },
-  handler: async (ctx, skip) => {
-    const existing = await findSkip(ctx, skip.externalId);
-    if (existing) await ctx.db.replace(existing._id, skip);
-    else await ctx.db.insert("legiscanSkips", skip);
-  },
-});
-
 const textCounts = {
   sectionCount: v.number(),
   subdivisionCount: v.number(),
   wordCount: v.number(),
 };
 
-/** Store (or replace) the plain text of a bill. */
-export const saveBillText = internalMutation({
+const textRow = v.object({
+  externalId: v.string(),
+  state: v.string(),
+  textHash: v.string(),
+  mime: v.string(),
+  storageId: v.id("_storage"),
+  chars: v.number(),
+  ...textCounts,
+  textDate: v.string(),
+  textType: v.string(),
+});
+
+async function saveText(ctx: MutationCtx, row: typeof textRow.type) {
+  const existing = await findText(ctx, row.externalId);
+  if (existing) {
+    await ctx.db.replace(existing._id, row);
+    if (existing.storageId !== row.storageId) await ctx.storage.delete(existing.storageId);
+  } else {
+    await ctx.db.insert("billTexts", row);
+  }
+}
+
+/** Delete, remember the rejection and retire the work item in one transaction. */
+export const rememberSkip = internalMutation({
   args: {
-    externalId: v.string(),
-    state: v.string(),
-    textHash: v.string(),
-    mime: v.string(),
-    storageId: v.id("_storage"),
-    chars: v.number(),
-    ...textCounts,
-    textDate: v.string(),
-    textType: v.string(),
+    externalId: v.string(), state: v.string(), changeHash: v.string(), reason: v.string(),
+    text: v.optional(textRow), reclassify: v.optional(v.boolean()),
   },
-  handler: async (ctx, row) => {
-    const existing = await findText(ctx, row.externalId);
-    if (existing) {
-      await ctx.db.replace(existing._id, row);
-      if (existing.storageId !== row.storageId) await ctx.storage.delete(existing.storageId);
-    } else {
-      await ctx.db.insert("billTexts", row);
+  handler: async (ctx, { text, reclassify, ...skip }) => {
+    const bill = await findBill(ctx, skip.externalId);
+    if (reclassify && bill?.changeHash !== skip.changeHash) throw new Error("Bill changed during reclassification");
+    if (bill) {
+      await invalidate(ctx, bill.state, bill.regulationAreas);
+      await ctx.db.delete(bill._id);
+      await replaceBillAreas(ctx, { ...bill, regulationAreas: [] });
     }
+    if (text) await saveText(ctx, text);
+    // A reclassification only read the stored bill, not the revision waiting in the queue.
+    if (!reclassify) await acknowledgeBill(ctx, skip.externalId);
+    const existing = await findSkip(ctx, skip.externalId);
+    if (existing) await ctx.db.replace(existing._id, skip);
+    else await ctx.db.insert("legiscanSkips", skip);
   },
 });
 
@@ -122,8 +181,8 @@ export const billsWithText = internalQuery({
         relevance: b.relevance,
         probabilities,
         changeHash: b.changeHash,
-        textHash: t?.textHash ?? b.textHash,
-        storageId: t?.storageId ?? null,
+        textHash: b.textHash,
+        storageId: t?.textHash === b.textHash ? t.storageId : null,
       });
     }
     return out;
@@ -166,9 +225,10 @@ export const saveClassification = internalMutation({
   },
   handler: async (ctx, { externalId, state, textHash, relevance, shortTitle, gist, regulationAreas }) => {
     const existing = await findBill(ctx, externalId);
-    if (existing) {
-      await ctx.db.patch(existing._id, { relevance, shortTitle, gist, regulationAreas: regulationAreas.map((a) => a.key) });
-    }
+    if (!existing || existing.textHash !== textHash) throw new Error("Bill changed during classification");
+    const keys = regulationAreas.map((a) => a.key);
+    await invalidate(ctx, state, [...existing.regulationAreas, ...keys]);
+    await ctx.db.patch(existing._id, { relevance, shortTitle, gist, regulationAreas: keys });
     await replaceBillAreas(ctx, { externalId, state, textHash, regulationAreas });
   },
 });
@@ -248,7 +308,8 @@ export const areas = internalQuery({
 /** All of a state's saved bills tagged with one area, with that area's summary and takeaways, for the tier agent. */
 export const billsForArea = internalQuery({
   args: { state: v.string(), regulationArea: v.string() },
-  handler: async (ctx, { state, regulationArea }): Promise<TierBill[]> => {
+  handler: async (ctx, { state, regulationArea }) => {
+    const marker = await gradeMarker(ctx, state, regulationArea);
     const bills = await ctx.db
       .query("bills")
       .withIndex("by_state", (q) => q.eq("state", state))
@@ -258,7 +319,7 @@ export const billsForArea = internalQuery({
       .withIndex("by_state_area", (q) => q.eq("state", state).eq("regulationArea", regulationArea))
       .collect();
     const byBill = new Map(areaRows.map((r) => [r.externalId, r]));
-    return bills
+    const inputs: TierBill[] = bills
       .filter((r) => r.regulationAreas.includes(regulationArea))
       .map((r) => ({
         externalId: r.externalId,
@@ -271,6 +332,7 @@ export const billsForArea = internalQuery({
         summary: byBill.get(r.externalId)?.summary ?? r.gist,
         takeaways: byBill.get(r.externalId)?.takeaways ?? [],
       }));
+    return { bills: inputs, markerId: marker?._id ?? null };
   },
 });
 
@@ -313,10 +375,16 @@ function findText(ctx: QueryCtx | MutationCtx, externalId: string) {
 
 /** Insert or replace a bill together with its per-area rows. */
 export const upsertBill = internalMutation({
-  args: { ...billFields, regulationAreas: v.array(areaResult) },
-  handler: async (ctx, { regulationAreas, ...bill }) => {
+  args: { ...billFields, regulationAreas: v.array(areaResult), text: textRow },
+  handler: async (ctx, { regulationAreas, text, ...bill }) => {
+    if (text.externalId !== bill.externalId || text.state !== bill.state || text.textHash !== bill.textHash) {
+      throw new Error("Text does not match classified bill");
+    }
+    await saveText(ctx, text);
     const row = { ...bill, regulationAreas: regulationAreas.map((a) => a.key) };
     const existing = await findBill(ctx, bill.externalId);
+    await acknowledgeBill(ctx, bill.externalId);
+    await invalidate(ctx, bill.state, [...(existing?.regulationAreas ?? []), ...row.regulationAreas]);
     if (existing) await ctx.db.replace(existing._id, row);
     else await ctx.db.insert("bills", row);
     await replaceBillAreas(ctx, { externalId: bill.externalId, state: bill.state, textHash: bill.textHash, regulationAreas });
@@ -340,22 +408,18 @@ export const patchBillStatus = internalMutation({
   },
   handler: async (ctx, { externalId, ...patch }) => {
     const existing = await findBill(ctx, externalId);
-    if (existing) await ctx.db.patch(existing._id, patch);
-  },
-});
-
-/** Remove a bill and its per-area rows. The stored text stays until the next text arrives. */
-export const deleteBill = internalMutation({
-  args: { externalId: v.string() },
-  handler: async (ctx, { externalId }) => {
-    const existing = await findBill(ctx, externalId);
-    if (existing) await ctx.db.delete(existing._id);
-    await replaceBillAreas(ctx, { externalId, state: "", textHash: "", regulationAreas: [] });
+    if (!existing) throw new Error("Bill removed during status update");
+    if (existing.status !== patch.status || existing.date !== patch.date) {
+      await invalidate(ctx, existing.state, existing.regulationAreas);
+    }
+    await ctx.db.patch(existing._id, patch);
+    await acknowledgeBill(ctx, externalId);
   },
 });
 
 export const upsertGrade = internalMutation({
   args: {
+    markerId: v.union(v.id("gradeQueue"), v.null()),
     state: v.string(),
     regulationArea: v.string(),
     tier: v.number(),
@@ -363,7 +427,9 @@ export const upsertGrade = internalMutation({
     note: v.string(),
     basisBillIds: v.array(v.string()),
   },
-  handler: async (ctx, grade) => {
+  handler: async (ctx, { markerId, ...grade }) => {
+    const current = await gradeMarker(ctx, grade.state, grade.regulationArea);
+    if ((current?._id ?? null) !== markerId) throw new Error("Grade inputs changed during grading");
     const gradedAt = new Date().toISOString().slice(0, 10);
     const rows = await ctx.db
       .query("stateRegulationAreaGrades")
@@ -372,5 +438,7 @@ export const upsertGrade = internalMutation({
     const existing = rows.find((r) => r.regulationArea === grade.regulationArea);
     if (existing) await ctx.db.patch(existing._id, { ...grade, gradedAt });
     else await ctx.db.insert("stateRegulationAreaGrades", { ...grade, gradedAt });
+    if (current) await ctx.db.delete(current._id);
+    await recomputeStates(ctx, [grade.state]);
   },
 });

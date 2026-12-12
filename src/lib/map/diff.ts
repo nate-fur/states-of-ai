@@ -51,6 +51,9 @@ export type DiffGovRow = {
 };
 
 export type DiffBillRow = {
+  state: string;
+  externalId?: string;
+  session?: string;
   n: string;
   t: string;
   d: string;
@@ -242,6 +245,9 @@ export function buildDiff(a: StateRecord, b: StateRecord) {
   };
   const mk = (s: StateRecord, isA: boolean): (DiffBillRow & { _t: number })[] =>
     s.bills.map((x) => ({
+      state: s.abbr,
+      externalId: x.externalId,
+      session: x.session,
       n: x.n,
       t: x.t,
       d: x.d,
@@ -254,7 +260,7 @@ export function buildDiff(a: StateRecord, b: StateRecord) {
       _t: ts(x.d),
     }));
 
-  const bills = [...mk(a, true), ...mk(b, false)].sort(
+  const bills = [...mk(a, true), ...(a.abbr === b.abbr ? [] : mk(b, false))].sort(
     (x, y) =>
       y._t - x._t ||
       STATUS_ORDER[x.s as keyof typeof STATUS_ORDER] -

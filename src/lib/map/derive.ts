@@ -1,5 +1,6 @@
 import { TIERS, AREAS } from "./data";
 import { AXIS, netColor, tint } from "./mode";
+import { mapBillRef } from "./selection";
 import type {
   BillStatus,
   DetailSelection,
@@ -214,9 +215,9 @@ export function buildDetail(
   all: StateRecord[],
   areas: RegulationArea[] = AREAS,
 ) {
-  if (!detail || !st) return null;
+  if (!detail || !st || detail.abbr !== st.abbr) return null;
   if ("bill" in detail && detail.bill) {
-    const bill = st.bills.find((b) => b.n === detail.bill);
+    const bill = st.bills.find((b) => mapBillRef(b) === detail.bill);
     if (!bill) return null;
     const buckets = areas
       .filter((t) => bill.tags.includes(t.k))
@@ -244,6 +245,8 @@ export function buildDetail(
       kind: "bill" as const,
       stateName: st.name,
       abbr: st.abbr,
+      externalId: bill.externalId,
+      session: bill.session,
       label: bill.n,
       glyph: "§",
       bg: g.bg,

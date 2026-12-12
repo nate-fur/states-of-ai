@@ -67,7 +67,7 @@ export async function getSearch(
 export async function searchAllPages(
   ctx: ActionCtx,
   args: { state: string; query: string; year: number },
-): Promise<{ hits: SearchHit[]; calls: number }> {
+): Promise<{ hits: SearchHit[]; calls: number; truncated: boolean }> {
   const first = await getSearch(ctx, { ...args, page: 1 });
   const hits = parseSearchHits(first);
   const pages = searchPageTotal(first);
@@ -78,19 +78,27 @@ export async function searchAllPages(
     if (more.length === 0) break;
     hits.push(...more);
   }
-  return { hits, calls };
+  return { hits, calls, truncated: hits.length < first.searchresult.summary.count };
 }
 
-/**
- * Raw search: bill_id, change_hash, and relevance only, but every hit in a
- * single call (California's whole history came back as one page). This is
- * the cheap way to spot changed bills on later runs.
- */
+/** Raw searches usually fit on one page. Check the count across all pages
+ * so a missing or repeated page can't silently look like a successful sync. */
 export async function getSearchRaw(
   ctx: ActionCtx,
   args: { state: string; query: string; year: number },
-): Promise<RawHit[]> {
-  return parseRawHits(await call<RawSearchEnvelope>(ctx, "getSearchRaw", { ...args, page: 1 }));
+): Promise<{ hits: RawHit[]; calls: number }> {
+  const first = await call<RawSearchEnvelope>(ctx, "getSearchRaw", { ...args, page: 1 });
+  const { count, page_total } = first.searchresult.summary;
+  const hits = parseRawHits(first);
+  let calls = 1;
+  while (hits.length < Number(count) && calls < Number(page_total ?? 1)) {
+    const next = await call<RawSearchEnvelope>(ctx, "getSearchRaw", { ...args, page: ++calls });
+    hits.push(...parseRawHits(next));
+  }
+  if (hits.length !== Number(count) || new Set(hits.map((h) => h.bill_id)).size !== hits.length) {
+    throw new Error(`Incomplete LegiScan raw search: ${hits.length} hits, expected ${count}`);
+  }
+  return { hits, calls };
 }
 
 export async function getBill(ctx: ActionCtx, id: number): Promise<Bill> {

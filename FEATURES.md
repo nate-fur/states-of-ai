@@ -17,7 +17,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] Decide the AI regulation score formula (0 to 6) after the full bill run; current grades cover a subset, so the distribution can still move
 - [ ] Decide the data center posture formula (-3 to +3) from tier + facilities
 - [ ] Rubrics that Jev grades flatly: the deepfakes ladder mixes subjects (political ads, election bans, intimate imagery, criminal penalties), so an identity-fraud deepfake act gets a flat distribution; check low-confidence grades after a retier
-- [ ] Area definitions Jev reads narrowly: "Chatbots & minors" leaves a general chatbot liability act at ~0.4; bills about AI that fit no area (Right to Compute acts, algorithmic rent pricing, AI literacy) are remembered as skips
+- [ ] Area definitions Jev reads narrowly: "Chatbots & minors" leaves a general chatbot liability act at ~0.4; review relevant bills outside the rubrics and decide which areas need expansion
 - [ ] Proposed bills: the pipeline stops saving introduced-only bills as of 2026-09-21 (dropped after `getBill`; the skip expires when the bill advances). About 900 saved before then are left in place as context; decide whether to delete them or hide them by default in the rail
 - [ ] `recite` step: re-pick each takeaway's sectionIds from the stored text without rewriting the prose (a selection problem: Jev noul per provision and claim, or a schema with only sectionIds), plus code rules for pulling in adjacent subsections. Today only `redescribe` touches highlights and it regenerates all prose
 - [ ] Follow-ups from the first full run: cap chunking on omnibus bills (100-300 part budget bills burned most of the Jev budget and are never about AI as a whole), a PDF over the Node action's 512 MB memory, and `apiUsage.reserve` write conflicts under ~20 concurrent chains
@@ -30,6 +30,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ## Done
 
+- [x] Durable bill and grade retries, all-state completion tracking, and targeted recovery of historical skips and interrupted writes (`docs/pipeline.md`)
 - [x] First full pipeline run against live LegiScan; TypeSafe 5xx now retried and its 402 billing error stops a batch
 - [x] Dropped the "Scores use placeholder formulas" caption and the "Placeholder formula" score summaries
 - [x] Parser: wrapped cross-references (`Section 541.001, …`) no longer parse as headings and reparent the subdivisions after them; `§ 59.1-200 .` headings parse
