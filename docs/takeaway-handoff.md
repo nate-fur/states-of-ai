@@ -33,7 +33,7 @@ Texts were read from production with the public `bills:detail` query (no key; pe
 
 Regression check on all 30 sample texts (single-id groups, old vs new `evidenceGroups`): changes only in AK, PA SB 806, PA SB 1344, RI S 2499, TN HB 1898 and WA HB 1170. The RI/TN/WA changes join a truncated lead-in to its items. RI "thirty (30) days" and TN "one (1) or more" are parser splits (a parenthesized number read as a marker): outline v5 candidate. A first draft that treated headings as lead-ins dropped all of AZ HB 4080; it is excluded and recorded here as a trap.
 
-Not yet checked: published takeaways elsewhere that cite bracketed (deleted) text. The reader does not apply `deletedIds`; a free reader-side check or a verification-only migration would hide them.
+Not yet checked: published takeaways elsewhere that cite bracketed (deleted) text. The reader does not apply `deletedIds`. The user declined a reader-side check (Dec 12); a verification-only migration would drop them when authorized.
 
 ## Next steps, in order
 
