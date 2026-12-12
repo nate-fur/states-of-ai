@@ -28,7 +28,7 @@ afterEach(() => {
 // Exercise the real actions, parsing, storage, and mutations, mocking only providers.
 function providers() {
   const options = {
-    tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-a"], support: 0.98,
+    tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-b-1"], support: 0.98,
     skipGroups: false, excerpts: [] as string[][], verdicts: [] as number[],
   };
   const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
@@ -131,6 +131,34 @@ test("the writer receives only selected quotes and cannot invent its own anchors
   }]);
 });
 
+test("the writer, verifier and migrated highlights all get the governing text in reading order", async () => {
+  const options = providers();
+  options.cites = ["s1-a-1"];
+  vi.stubEnv("CLASSIFIER_MODEL", "gpt-6-luna");
+  const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
+  const quotes = ["The agency shall:", "Disclose AI use.", "This act does not apply to private agencies."];
+  const input = {
+    state, number: "AB 1", session: "2026", title: "AI", status: "pending" as const,
+    areas: [{ key: "gov", label: "Government", description: "" }],
+    text: `Section 1. Reports.\n(a) ${quotes[0]}\n(1) ${quotes[1]}\n(2) Collect data.\nSection 2. Exceptions.\n${quotes[2]}`,
+  };
+  const result = await describeBill(ctx, input);
+  const expected = ["s1-a", "s1-a-1", "s2:p:1"];
+  expect(options.excerpts).toEqual([quotes]);
+  expect(result.regulationAreas[0].takeaways[0].sectionIds).toEqual(expected);
+  const migrated = await migrateTakeaways(ctx, input, {
+    shortTitle: "AI", gist: "Reporting", annotations: [{
+      regulationArea: "gov", summary: "Reporting", citationVersion: 2,
+      takeaways: [{ title: "Report AI", text: "Disclose AI use.", sectionIds: ["s1-a-1"] }],
+    }],
+  });
+  expect(migrated.regulationAreas[0].takeaways).toEqual(result.regulationAreas[0].takeaways);
+  expect(migrated.regulationAreas[0].summary).toBe("Reporting");
+  const requests = vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(String(init!.body)));
+  expect(requests.slice(0, 2).every((r) => r.reasoning.effort === "low")).toBe(true);
+  expect(requests.slice(2).map((r) => r.questions.support_0.instructions.evidence)).toEqual([quotes, quotes]);
+});
+
 test("historical verification keeps approved claims without drafting replacements for rejections", async () => {
   const options = providers();
   const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
@@ -168,7 +196,7 @@ test.each([true, false])("verification only uses Jev, preserves grades and skips
     await ctx.db.patch(row._id, {
       evidenceVersion: undefined,
       takeaways: [
-        { title: "Officer report", text: "Law enforcement officer.", sectionIds: ["c13663-a"] },
+        { title: "Officer report", text: "Law enforcement officer.", sectionIds: ["c13663-b-1"] },
         { title: "Invalid", text: "No such text.", sectionIds: ["missing"] },
       ],
     });
@@ -246,10 +274,10 @@ test.each([[], ["c13663-a", "unknown"]].map((cites) => ({ cites })))(
     expect(failed.batch?.counts.errors[0]).toContain("Invalid evidence selection");
     expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [externalId], grades: [] });
     expect(await t.run((ctx) => ctx.db.query("bills").unique())).toBeNull();
-    options.cites = ["c13663-a", "c13663-a"];
+    options.cites = ["c13663-b-1", "c13663-b-1"];
     await t.action(sync.syncState, { state, queuedOnly: true });
     const area = await t.run((ctx) => ctx.db.query("billRegulationAreas").unique());
-    expect(area).toMatchObject({ citationVersion: 4, takeaways: [{ sectionIds: ["c13663-a"] }] });
+    expect(area).toMatchObject({ citationVersion: 4, takeaways: [{ sectionIds: ["c13663-b-1"] }] });
   },
 );
 

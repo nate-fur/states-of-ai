@@ -50,8 +50,77 @@ export function substantive(line: BillLine): boolean {
   const body = line.text.trim();
   if (!body || boilerplate.test(body)) return false;
   if ((line.kind === "act" || line.kind === "section") && body.split(/\s+/).length <= 4
-    && !/\d|\b(?:shall|must|may|prohibited|required|applies)\b/i.test(body)) return false;
+    && !body.endsWith(":") && !/\d|\b(?:shall|must|may|prohibited|required|applies)\b/i.test(body)) return false;
   return true;
+}
+
+// Resolve dependencies from the physical outline, not by guessing a parent
+// id: lists can restart, and an unnumbered paragraph can introduce a list.
+// Index the whole bill, including exceptions beyond the writer's token limit.
+export function evidenceGroups(lines: BillLine[], passages: ReadonlyMap<string, BillLine>) {
+  const parents = new Map<string, string[]>();
+  const children = new Map<string, string[]>();
+  const scopes = new Map<string, BillLine>();
+  const exclusions = new Map<BillLine | undefined, string[]>();
+  const threshold = /\bthis (act|section) (?:does not|shall not) apply to\b.*\b(?:less|more|greater) than$/i;
+  const stack: BillLine[] = [];
+  let section: BillLine | undefined;
+  for (const line of lines) {
+    if (line.kind === "act" || line.kind === "section" || line.kind === "chapter") {
+      section = line;
+      stack.length = 0;
+    }
+    if (section) scopes.set(line.id, section);
+    const exception = /\bthis (act|section) (?:does not|shall not) apply to\b/i.exec(line.text);
+    if (exception && section) {
+      const scope = exception[1].toLowerCase() === "act" ? undefined : section;
+      const ids = exclusions.get(scope) ?? [];
+      ids.push(line.id);
+      exclusions.set(scope, ids);
+    }
+    if (line.kind === "prose" && !line.paragraph && !line.id.includes(":def:")) continue;
+    stack.length = line.depth;
+    if (line.kind === "sub") {
+      // A combined marker "(b)(1)" starts a new branch even if its
+      // apparent depth would leave the previous "(a)" on the stack.
+      const leads = stack.filter((p) => (p.text.endsWith(":") || threshold.test(p.text)) && !boilerplate.test(p.text)
+        && (p.kind !== "sub" || line.id.startsWith(`${p.id.split("~")[0]}-`)));
+      parents.set(line.id, leads.map((p) => p.id));
+      for (const lead of leads) {
+        const list = children.get(lead.id) ?? [];
+        list.push(line.id);
+        children.set(lead.id, list);
+      }
+    }
+    stack.push(line);
+  }
+
+  return (selected: string[]) => {
+    const ids = new Set(selected);
+    if (!ids.size) return [];
+    for (const exception of exclusions.get(undefined) ?? []) ids.add(exception);
+    for (const id of selected) {
+      const section = scopes.get(id);
+      if (section) for (const exception of exclusions.get(section) ?? []) ids.add(exception);
+    }
+    // Set iteration also visits newly required ids. A dependency outside
+    // the available passages invalidates the entire group.
+    for (const id of ids) {
+      const line = passages.get(id);
+      if (!line || !substantive(line)) return [];
+      for (const parent of parents.get(id) ?? []) ids.add(parent);
+      if (line.text.endsWith(":") || threshold.test(line.text)) {
+        const list = children.get(id) ?? [];
+        // Keep cumulative tests and exclusion lists whole. A single duty
+        // under "shall do all of the following" can stand with its lead-in.
+        if (/\b(?:all \w+ of the following conditions|unless all|does not apply to|shall not apply to)\b/i.test(line.text)) {
+          for (const child of list) ids.add(child);
+        }
+        if (!list.some((child) => ids.has(child))) return [];
+      }
+    }
+    return [...passages.keys()].filter((id) => ids.has(id));
+  };
 }
 
 /** Require the whole selected group, never silently remove a premise. */

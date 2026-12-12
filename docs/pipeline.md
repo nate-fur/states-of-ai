@@ -72,11 +72,13 @@ flowchart TD
 
 ### Citation accuracy
 
-The writer and reader use the same outline for a given text hash and `billRegulationAreas.citationVersion`. New annotations use version 2, which distinguishes bare letters from nested parenthesized letters (`4. a. (1) (c)` → `s4-a-1-c`), joins wrapped subsection references and labels definitions. Repeated ids get occurrence suffixes on **all** matches (`s1-a~1`, `s1-a~2`). An unsuffixed legacy id never selects an arbitrary match.
+The writer and reader use the same outline for a given text hash and `billRegulationAreas.citationVersion`. Version 2 distinguishes bare letters from nested parenthesized letters (`4. a. (1) (c)` → `s4-a-1-c`), joins wrapped subsection references and labels definitions. Repeated ids get occurrence suffixes on **all** matches (`s1-a~1`, `s1-a~2`). An unsuffixed legacy id never selects an arbitrary match.
 
-For documents with `New Sec.` / `New Section` headings, new writes use version 3. This keeps the numbered paragraphs under their actual parent without changing the meaning of old links.
+Version 3 recognizes `New Sec.` / `New Section` headings. New writes use version 4, which also handles page.line gutters, `Subd.` headings, spaced markers, bare capitals and unnumbered operative paragraphs. Reads still use the saved version.
 
-Only complete provisions in the selection input are eligible. A missing or unknown id in a selected group fails the write. Unstructured bills and areas without self-contained evidence can have summaries but no takeaways. The selection step cannot write a takeaway, and the draft step cannot change citations: code attaches the selected ids. Identical groups share one draft per bill.
+Only complete provisions in the selection input are eligible. A missing or unknown id in a selected group fails the write. Before drafting, `evidenceGroups` adds governing list introductions and recognized act/section exclusions in source order. A dangling introduction or missing required passage drops the group. Migration also completes groups before verification, without rewriting claims. This is structural, not a general resolver of exceptions or cross-references.
+
+Unstructured bills and areas without self-contained evidence can have summaries but no takeaways. The selection step cannot write a takeaway, and the draft step cannot change citations: code attaches the completed ids. Identical groups share one draft per bill. When `CLASSIFIER_MODEL=gpt-6-luna`, only selection and takeaway drafts use low reasoning; this does not switch the configured model.
 
 Before publication, local checks reject incomplete groups, empty lines and amendment headings, and screen for topical overlap and explicit amounts, percentages and durations. Jev then checks **both the headline and explanation** against the highlighted bodies, excluding labels and surrounding text. Each question contains its own evidence; questions are batched up to 40,000 characters. A score below 0.8, an abstention or evidence too large to check intact drops the whole takeaway. Provider errors and malformed verdicts abort the write, preserving the previous revision. These checks reduce errors; they cannot establish that the supplied bill is the final legislative version.
 

@@ -3,7 +3,7 @@ import type { Doc } from "../convex/_generated/dataModel";
 import { reviewedCitations } from "../convex/legiscan/citationReviews";
 import { checkEvidence } from "../convex/legiscan/evidence";
 import { ask } from "../convex/legiscan/typesafe";
-import { evidenceIds } from "../src/lib/bill/evidence";
+import { evidenceGroups, evidenceIds } from "../src/lib/bill/evidence";
 import { citableIds, parseBill, writerSource } from "../src/lib/bill/parse";
 import { foldPlan } from "../src/lib/bill/fold";
 
@@ -34,6 +34,35 @@ const claim = {
 };
 const lines = parseBill(draft);
 const passages = new Map(lines.map((l) => [l.id, l]));
+
+test("children retain prohibitions but do not inherit the previous sibling's restrictions", () => {
+  const lines = parseBill(`Section 4. Platform duties.
+(a) A provider may not:
+(1) Strip a provenance label.
+(b)(1) A provider must publish contact details.`);
+  const complete = evidenceGroups(lines, new Map(lines.map((l) => [l.id, l])));
+  expect(complete(["s4-a-1"])).toEqual(["s4-a", "s4-a-1"]);
+  expect(complete(["s4-a"])).toEqual([]);
+  expect(complete(["s4-b-1"])).toEqual(["s4-b-1"]);
+});
+
+test("AK SB 250: a page header cannot become an exclusion threshold", () => {
+  const lines = parseBill(`Sec. 42.05.435. Contracts for data centers.
+(a) Utilities must file contracts.
+(l) This section does not apply to a data center that consumes less than
+34-LS1378\\G
+SB0250B -5- CSSB 250(CRA)
+New Text Underlined [DELETED TEXT BRACKETED]
+(1) 15 megawatts of peak power demand from an electric utility; and
+(2) 1,500,000,000 standard cubic feet of gas annually from a gas utility.`);
+  const byId = new Map(lines.map((l) => [l.id, l]));
+  expect(byId.get("c42.05.435-l")?.text).toMatch(/less than$/);
+  expect(evidenceGroups(lines, byId)(["c42.05.435-a"])).toEqual([
+    "c42.05.435-a", "c42.05.435-l", "c42.05.435-l-1", "c42.05.435-l-2",
+  ]);
+  byId.delete("c42.05.435-l-2");
+  expect(evidenceGroups(lines, byId)(["c42.05.435-a"])).toEqual([]);
+});
 
 test("the Kansas takeaway highlights the schedule in the displayed draft, not the amendment heading", () => {
   const titles = [

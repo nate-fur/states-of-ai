@@ -108,6 +108,11 @@ function cleanLayout(raw: string): string {
     raw = raw.replace(/^\d+\.\d+[ \t]+/gm, "");
   }
   return raw
+    // Alaska alternates bill identifiers on odd/even pages. The session
+    // number in a header is not the value of a threshold split over pages.
+    .replace(/^\d{2}-LS\d+\\[A-Z0-9.]+[ \t]*$/gm, "")
+    .replace(/^(?:[HS]B\d+[A-Z]* -\d+- (?:CS)?[HS]B \d+(?:\(\w+\))?|(?:CS)?[HS]B \d+(?:\(\w+\))? -\d+- [HS]B\d+[A-Z]*)[ \t]*$/gm, "")
+    .replace(/^New Text Underlined \[DELETED TEXT BRACKETED\][ \t]*$/gm, "")
     .replace(/^START_STATUTE +/gm, "").replace(/ *END_STATUTE *$/gm, "")
     .replace(/^[ \t]*\( +([a-zA-Z]|\d{1,3}|[ivxIVX]+) +\)/gm, "($1)")
     .replace(/^\d{5}[HS]B\d+PN\d+ - \d+ - *$/gm, "")
