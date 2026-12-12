@@ -29,7 +29,7 @@ export function DossierPage({
   const closeReader = () => setReader((r) => ({ ...r, on: false, focus: null }));
   const { STATES } = useMapData();
   const selected = STATES.find((s) => s.abbr === abbr);
-  const compareState = compare
+  const compareState = compare && compare !== abbr
     ? STATES.find((s) => s.abbr === compare)
     : undefined;
 

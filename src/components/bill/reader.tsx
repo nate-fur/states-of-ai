@@ -12,7 +12,7 @@ import { InfoDot, useInfoTip } from "./info-tip";
 import { useBillDetail } from "./use-bill-detail";
 
 // The Bill Reader (handoff section 3). One component rendered two ways:
-// embedded in the map as an overlay, or standalone at /bill/[state]/[number].
+// embedded in the map as an overlay, or standalone at /bill/{state}/{externalId}.
 // The left rail lists takeaways grouped by regulation area; the right column
 // is the parsed text. Selecting a takeaway highlights the provisions it cites,
 // dims the rest of their neighbourhoods, and folds everything in between
@@ -57,7 +57,7 @@ export function BillReader({
   onClose,
   dimOthers = true,
 }: {
-  /** "CA:SB 243" */
+  /** "CA:2100942" */
   bill: string;
   data: BillDetail | null;
   loading?: boolean;
@@ -72,8 +72,12 @@ export function BillReader({
   const rootRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
 
-  const [abbr, number] = bill.split(":");
-  const stateName = STATES.find((s) => s.abbr === abbr)?.name ?? abbr;
+  const [abbr, externalId] = bill.split(":");
+  const state = STATES.find((s) => s.abbr === abbr);
+  const stateName = state?.name ?? abbr;
+  const mapBill = data ? undefined : state?.bills.find((b) => b.externalId === externalId);
+  const number = data?.bill.number ?? mapBill?.n ?? "Bill";
+  const session = data?.bill.session ?? mapBill?.session;
   const areaOf = useMemo(() => Object.fromEntries(AREAS.map((a) => [a.k, a])), [AREAS]);
 
   const text = data?.text ?? null;
@@ -196,9 +200,9 @@ export function BillReader({
   const chunks = useMemo(() => (activeIdxs ? foldPlan(lines, activeIdxs, opened) : []), [lines, activeIdxs, opened]);
   const counts = text ? countText(text, lines) : null;
   const billRec = data?.bill;
-  const title = billRec ? displayTitle(billRec) : number;
+  const title = billRec ? displayTitle(billRec) : mapBill?.t ?? number;
   const statusText = billRec ? `${billRec.status} · ${billRec.date}` : "";
-  const url = billRec?.url ?? `https://legiscan.com/gaits/search?state=${abbr}&keyword=${encodeURIComponent(number ?? "")}`;
+  const url = billRec?.url ?? mapBill?.url;
   const provenance = ["Text from LegiScan", data?.textInfo?.textType, data?.textInfo?.textDate].filter(Boolean).join(" · ");
   const hint =
     active === null
@@ -288,6 +292,7 @@ export function BillReader({
           <span className="text-ink">{stateName}</span>
           <span>·</span>
           <span>{number}</span>
+          {session && <span>· {session}</span>}
           {statusText && (
             <>
               <span>·</span>
@@ -296,18 +301,20 @@ export function BillReader({
           )}
         </span>
         <div className="flex flex-none items-center gap-2">
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener"
-            className="flex items-center gap-2 whitespace-nowrap border border-hair px-2.5 py-[5px] text-mute no-underline hover:border-ink hover:text-ink"
-          >
-            <span>View on LegiScan</span>
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" className="flex-none">
-              <path d="M3.5 1H9v5.5" />
-              <path d="M9 1L1 9" />
-            </svg>
-          </a>
+          {url && (
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener"
+              className="flex items-center gap-2 whitespace-nowrap border border-hair px-2.5 py-[5px] text-mute no-underline hover:border-ink hover:text-ink"
+            >
+              <span>View on LegiScan</span>
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="square" className="flex-none">
+                <path d="M3.5 1H9v5.5" />
+                <path d="M9 1L1 9" />
+              </svg>
+            </a>
+          )}
           {embedded ? (
             <button
               type="button"
@@ -343,7 +350,7 @@ export function BillReader({
           <div className="mx-7 flex flex-col gap-3 border-b border-ink pb-[22px]">
             <span className="font-map-mono text-[10px] uppercase tracking-[0.1em] text-dim">In plain English</span>
             <p className="m-0 font-map-serif text-[21px] leading-[1.3] tracking-[-0.01em] text-pretty">
-              {loading ? "Loading…" : billRec?.gist || (data ? billRec?.title : `No text on file for ${bill}.`)}
+              {loading ? "Loading…" : billRec?.gist || (data ? billRec?.title : "Bill unavailable.")}
             </p>
           </div>
 

@@ -21,6 +21,7 @@ import {
   type MapMode,
 } from "@/lib/map/mode";
 import type { DetailSelection } from "@/lib/map/types";
+import { detailParam, readerParam, readSelection } from "@/lib/map/selection";
 import { DetailRail } from "./detail-rail";
 import { BillReaderOverlay } from "@/components/bill/reader";
 import { DiffView } from "./diff-view";
@@ -63,22 +64,6 @@ type Bounds = { lo: number; hi: number; canPan: boolean };
 function stateParam(v: string | null, byAbbr: Record<string, unknown>): string | null {
   const abbr = v?.toUpperCase() ?? "";
   return byAbbr[abbr] ? abbr : null;
-}
-
-// Detail rail selection in the URL: "bill:SB 243" or "k:frontier".
-function detailParam(v: string | null, abbr: string | null): DetailSelection | null {
-  if (!v || !abbr) return null;
-  const i = v.indexOf(":");
-  if (i < 0) return null;
-  const kind = v.slice(0, i);
-  const id = v.slice(i + 1);
-  if (kind === "bill" && id) return { abbr, bill: id };
-  if (kind === "k" && id) return { abbr, k: id };
-  return null;
-}
-function detailToParam(d: DetailSelection | null): string | null {
-  if (!d) return null;
-  return "bill" in d && d.bill ? `bill:${d.bill}` : "k" in d && d.k ? `k:${d.k}` : null;
 }
 
 // Union of every state path and label span inside the viewport, in window
@@ -145,6 +130,7 @@ export function Broadsheet() {
   const mode: MapMode = parseMode(params.get("mode"));
 
   const [picking, setPicking] = useState(false);
+  const [initial] = useState(() => readSelection(selected ? byAbbr[selected] : undefined, params));
   // The rail keeps rendering the last selection while it slides closed, and a
   // selection is only live for the state/compare pair it was opened under.
   const [rail, setRail] = useState<{
@@ -155,17 +141,15 @@ export function Broadsheet() {
     seq: number;
   }>(() => {
     // A fresh load with ?d= restores the panel.
-    const d = detailParam(params.get("d"), selected);
+    const d = initial.detail;
     return { detail: d, last: d, s: selected, c: compare, seq: d ? 1 : 0 };
   });
   const detail = rail.s === selected && rail.c === compare ? rail.detail : null;
   // Bill Reader overlay. `key` stays set while closed so the exit animation
-  // plays; it is cleared when the drawer closes. ?r=1&f= restores it on load.
+  // plays; it is cleared when the drawer closes. ?r= and &f= restore it on load.
   const [reader, setReader] = useState<{ on: boolean; key: string | null; focus: string | null }>(() => {
-    const d = detailParam(params.get("d"), selected);
-    if (!d || params.get("r") !== "1" || !("bill" in d) || !d.bill) return { on: false, key: null, focus: null };
-    const f = params.get("f");
-    return { on: true, key: `${d.abbr}:${d.bill}`, focus: f ? `${f}|${Date.now()}` : null };
+    const f = initial.key && params.get("f");
+    return { on: !!initial.key, key: initial.key, focus: f ? `${f}|${Date.now()}` : null };
   });
   const [panX, setPanX] = useState(0);
   const [animPan, setAnimPan] = useState(false);
@@ -243,6 +227,12 @@ export function Broadsheet() {
       mode?: string | null;
     }) => {
       const p = new URLSearchParams(params.toString());
+      // Never carry another state's selection into a new dossier or comparison.
+      if (next.s !== undefined || next.c !== undefined) {
+        setRail((r) => ({ ...r, detail: null }));
+        setReader({ on: false, key: null, focus: null });
+        next = { ...next, d: null, r: null, f: null };
+      }
       for (const k of ["s", "c", "d", "r", "f", "mode"] as const) {
         const v = next[k];
         if (v === undefined) continue;
@@ -320,19 +310,20 @@ export function Broadsheet() {
   const setDetail = (d: DetailSelection | null) => {
     setRailDetail(d, selected, compare);
     setReader((r) => ({ ...r, on: false, focus: null }));
-    setQuery({ d: detailToParam(d), r: null, f: null });
+    setQuery({ d: detailParam(d), r: null, f: null });
   };
 
   // Reader flows (handoff section 4). The nonce lets the panel re-apply the
   // same focus twice; only the section id goes in the URL.
   const openReader = (key: string, focus?: string) => {
+    if (!detail) return;
     setReader({ on: true, key, focus: focus ? `${focus}|${Date.now()}` : null });
-    setQuery({ r: "1", f: focus ?? null });
+    setQuery({ d: detailParam(detail), r: readerParam(detail, key), f: focus ?? null });
   };
   const closeReader = useCallback(() => {
     setReader((r) => (r.on ? { ...r, on: false, focus: null } : r));
-    setQuery({ r: null, f: null });
-  }, [setQuery]);
+    setQuery({ d: detailParam(detail), r: null, f: null });
+  }, [setQuery, detail]);
 
 
   const onSelect = (abbr: string) => {
@@ -452,8 +443,7 @@ export function Broadsheet() {
   }, []);
 
   const closeDrawer = () => {
-    setReader({ on: false, key: null, focus: null });
-    setQuery({ s: null, c: null, d: null, r: null, f: null });
+    setQuery({ s: null, c: null });
     setPicking(false);
     setAnimPan(true);
     setPanX(0);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { billPath } from "@/lib/bill/types";
 import { Table } from "./table";
 import { Chips, count } from "./chips";
 
@@ -18,12 +19,11 @@ export type TakeawayRow = {
 export function Takeaways({
   rows,
   areas,
-  billNumbers,
+  billLabels,
 }: {
   rows: TakeawayRow[];
   areas: { key: string; label: string }[];
-  /** bills.externalId → "SB 243" */
-  billNumbers: Record<string, string>;
+  billLabels: Record<string, string>;
 }) {
   const [state, setState] = useState<string | null>(null);
   const [area, setArea] = useState<string | null>(null);
@@ -57,10 +57,10 @@ export function Takeaways({
           r.state,
           <a
             key="b"
-            href={`/bill/${r.state}/${encodeURIComponent(billNumbers[r.externalId] ?? "")}`}
-            className="whitespace-nowrap font-map-mono text-[12px] text-ink underline decoration-hair underline-offset-2 hover:decoration-ink"
+            href={billPath(r)}
+            className="font-map-mono text-[12px] text-ink underline decoration-hair underline-offset-2 hover:decoration-ink"
           >
-            {billNumbers[r.externalId] ?? r.externalId}
+            {billLabels[r.externalId] ?? r.externalId}
           </a>,
           r.regulationArea,
           r.summary,

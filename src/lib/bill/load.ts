@@ -1,6 +1,6 @@
 import "server-only";
 import { convexQuery, convexUrl } from "@/lib/convex";
-import type { BillAreaAnnotation, BillDetail, BillRecord, BillTextInfo } from "./types";
+import { isBillId, type BillAreaAnnotation, type BillDetail, type BillRecord, type BillTextInfo } from "./types";
 
 type DetailRow = {
   bill: BillRecord;
@@ -13,13 +13,15 @@ type DetailRow = {
  * storage; `bills:detail` hands back a signed URL that is fetched here so the
  * client never sees storage URLs.
  */
-export async function loadBillDetail(state: string, number: string): Promise<BillDetail | null> {
+export async function loadBillDetail(state: string, ref: string): Promise<BillDetail | null> {
   if (!convexUrl()) return null;
+  const abbr = state.toUpperCase();
+  const field = isBillId(ref) ? "externalId" : "number";
   const row = await convexQuery<DetailRow | null>("bills:detail", {
-    state: state.toUpperCase(),
-    number: number,
+    state: abbr,
+    [field]: ref,
   });
-  if (!row) return null;
+  if (!row || row.bill.state !== abbr || row.bill[field] !== ref) return null;
   let text: string | null = null;
   let textInfo: BillTextInfo | null = null;
   if (row.text) {

@@ -9,6 +9,9 @@ export type Quadrant = {
 };
 
 export type MapBill = {
+  /** LegiScan identity and display session; absent in the illustrative seed. */
+  externalId?: string;
+  session?: string;
   n: string;
   /** Display title: the classifier's short title when present, else LegiScan's. */
   t: string;

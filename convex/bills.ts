@@ -17,22 +17,31 @@ export const list = query({
  * stored plain text (null when no text is on file).
  */
 export const detail = query({
-  args: { state: v.string(), number: v.string() },
-  handler: async (ctx, { state, number }) => {
-    const bills = await ctx.db
-      .query("bills")
-      .withIndex("by_state", (q) => q.eq("state", state))
-      .collect();
-    const bill = bills.find((b) => b.number === number) ?? null;
-    if (!bill) return null;
+  args: { state: v.string(), externalId: v.optional(v.string()), number: v.optional(v.string()) },
+  handler: async (ctx, { state, externalId, number }) => {
+    // Numbers repeat across sessions. Only accept legacy links when there
+    // is exactly one match; never fall back to a number on an ID miss.
+    if ((externalId === undefined) === (number === undefined)) return null;
+    const matches = externalId !== undefined
+      ? await ctx.db.query("bills")
+          .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+          .take(2)
+      : await ctx.db.query("bills")
+          .withIndex("by_state", (q) => q.eq("state", state))
+          .filter((q) => q.eq(q.field("number"), number))
+          .take(2);
+    if (matches.length !== 1 || matches[0].state !== state) return null;
+    const bill = matches[0];
 
     const areaRows = await ctx.db
       .query("billRegulationAreas")
       .withIndex("by_external_id", (q) => q.eq("externalId", bill.externalId))
+      .filter((q) => q.eq(q.field("state"), state))
       .collect();
     const textRow = await ctx.db
       .query("billTexts")
       .withIndex("by_external_id", (q) => q.eq("externalId", bill.externalId))
+      .filter((q) => q.eq(q.field("state"), state))
       .unique();
     const url = textRow ? await ctx.storage.getUrl(textRow.storageId) : null;
 

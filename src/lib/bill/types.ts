@@ -1,6 +1,6 @@
 // What the Bill Reader and the bill panel read for one bill. Built server-side
 // from Convex (`bills:detail` plus the stored text) by src/lib/bill/load.ts
-// and served to the client by /api/bill/[state]/[number].
+// and served to the client by /api/bill/{state}/{externalId}.
 
 import type { BillStatus } from "@/lib/map/types";
 
@@ -49,9 +49,21 @@ export type BillDetail = {
   textInfo: BillTextInfo | null;
 };
 
-/** "CA:SB 243" */
-export function billKey(state: string, number: string): string {
-  return `${state}:${number}`;
+/** LegiScan IDs are decimal strings. All other URL references are legacy numbers. */
+export function isBillId(ref: string): boolean {
+  return /^\d+$/.test(ref);
+}
+
+export function billKey(state: string, externalId: string): string {
+  return `${state}:${externalId}`;
+}
+
+export function billPath({ state, externalId }: Pick<BillRecord, "state" | "externalId">): string {
+  return `/bill/${encodeURIComponent(state)}/${encodeURIComponent(externalId)}`;
+}
+
+export function billLabel({ number, session }: Pick<BillRecord, "number" | "session">): string {
+  return session ? `${number} · ${session}` : number;
 }
 
 export function displayTitle(b: { title: string; shortTitle?: string }): string {

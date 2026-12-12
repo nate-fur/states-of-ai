@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { billPath } from "@/lib/bill/types";
 import { Table } from "./table";
 import { Chips, count } from "./chips";
 
@@ -8,6 +9,7 @@ export type BillRow = {
   externalId: string;
   state: string;
   number: string;
+  session: string;
   title: string;
   status: string;
   date: string;
@@ -67,12 +69,13 @@ export function Bills({ rows, areas }: { rows: BillRow[]; areas: { key: string; 
       />
       <Table
         rows={shown}
-        columns={["State", "Number", "Title", "Gist", "Status", "Date", "Areas"]}
+        columns={["State", "Number", "Session", "Title", "Gist", "Status", "Date", "Areas", "Source"]}
         render={(b) => [
           b.state,
-          <a key="n" href={b.url} target="_blank" rel="noreferrer" className="text-ink underline decoration-hair underline-offset-2 hover:decoration-ink">
+          <a key="n" href={billPath(b)} className="text-ink underline decoration-hair underline-offset-2 hover:decoration-ink">
             {b.number}
           </a>,
+          b.session,
           <span key="t" className="flex flex-col gap-0.5">
             <span>{b.shortTitle || b.title}</span>
             {b.shortTitle && <span className="text-[12px] text-mute">{b.title}</span>}
@@ -81,6 +84,9 @@ export function Bills({ rows, areas }: { rows: BillRow[]; areas: { key: string; 
           b.status,
           b.date,
           b.regulationAreas.join(", "),
+          <a key="source" href={b.url} target="_blank" rel="noreferrer" className="text-ink underline">
+            LegiScan
+          </a>,
         ]}
       />
     </div>
