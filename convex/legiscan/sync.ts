@@ -90,8 +90,10 @@ export const syncState = internalAction({
     runId: v.optional(v.id("pipelineRuns")),
     queuedOnly: v.optional(v.boolean()), // recovery: no search or hash filtering
   },
-  handler: async (ctx, { state, since, batchSize = 5, maxTotal, dryRun = false, runId: scheduled, queuedOnly }): Promise<SyncResult> => {
-    const limit = maxTotal ?? batchSize;
+  handler: async (ctx, { state, since, batchSize, maxTotal, dryRun = false, runId: scheduled, queuedOnly }): Promise<SyncResult> => {
+    const limit = maxTotal ?? batchSize ?? 5;
+    // Keep the same work limit, but allow a full action for each bill's rule drafts.
+    batchSize ??= 1;
     const runId = scheduled ?? await ctx.runMutation(internal.pipelineRuns.start, {
       job: `legiscan:${state}`,
       summary: dryRun ? "dry run: searching" : "searching",
@@ -325,7 +327,8 @@ async function runBatch(ctx: ActionCtx, args: BatchArgs): Promise<BatchResult> {
           c.dropped++;
           continue;
         }
-        c.openaiCalls++;
+        c.openaiCalls += prose.writerCalls;
+        c.typesafeCalls += prose.evidenceCalls;
         await ctx.runMutation(internal.legiscan.db.upsertBill, {
           ...meta, state, status, text: stored, textHash: doc.text_hash, relevance: tags.relevance,
           shortTitle: prose.shortTitle,

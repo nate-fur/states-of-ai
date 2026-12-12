@@ -22,11 +22,15 @@ export const billStatus = v.union(
 );
 
 /** One plain-English claim about a bill, citing the provisions that carry it. */
-export const takeaway = v.object({
+const claim = {
   title: v.string(), // under 8 words, a claim
   text: v.string(), // 1-2 sentences
-  sectionIds: v.array(v.string()), // ids from src/lib/bill/parse.ts; empty only when the text has no structure
-});
+  sectionIds: v.array(v.string()),
+};
+export const verifiedTakeaway = v.object({ ...claim, evidenceHash: v.string() });
+const takeaway = v.object({ ...claim, evidenceHash: v.optional(v.string()) });
+
+export const citationVersion = v.optional(v.union(v.literal(2), v.literal(3), v.literal(4)));
 
 export default defineSchema({
   states: defineTable({
@@ -78,9 +82,10 @@ export default defineSchema({
     regulationArea: v.string(), // regulationAreas.key
     probability: v.optional(v.number()), // classifier: Jev's probability that the bill sets rules in this area
     summary: v.string(), // 1 sentence: how this bill moves this area in this state
-    takeaways: v.array(takeaway), // 1-5, most important first
+    takeaways: v.array(takeaway), // 0-5, most important first
+    evidenceVersion: v.optional(v.literal(1)), // absent on unverified legacy rows
     textHash: v.string(), // text these were written against
-    citationVersion: v.optional(v.literal(2)), // absent = original outline
+    citationVersion, // absent = original outline
     reviewedAt: v.optional(v.string()), // ISO date once a person has checked them
   })
     .index("by_external_id", ["externalId"])

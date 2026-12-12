@@ -1,9 +1,9 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { internal } from "../convex/_generated/api";
+import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import { AREAS, STATES } from "../convex/seedData";
-import { describeBill } from "../convex/legiscan/describe";
+import { describeBill, migrateTakeaways } from "../convex/legiscan/describe";
 import { MAX_TEXT_CHARS, parseRawHits } from "../convex/legiscan/parse";
 import sample from "../data/samples/legiscan/bills/CA_SB524_1978757.json";
 import text from "../data/samples/legiscan/bills/CA_SB524_text.json";
@@ -27,7 +27,10 @@ afterEach(() => {
 
 // Exercise the real actions, parsing, storage, and mutations, mocking only providers.
 function providers() {
-  const options = { tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-a"] };
+  const options = {
+    tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-b-1"], support: 0.98,
+    skipGroups: false, excerpts: [] as string[][], verdicts: [] as number[],
+  };
   const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     const target = new URL(url);
@@ -43,6 +46,12 @@ function providers() {
     }
     const body = JSON.parse(String(init.body));
     if (target.hostname === "api.typesafe.ai") {
+      if (body.questions.support_0) {
+        const answers = Object.fromEntries(Object.keys(body.questions).map((key) => [
+          key, { type: "noul", noul: options.verdicts.shift() ?? options.support },
+        ]));
+        return Response.json({ answers });
+      }
       const level = { probabilities: { "2": 1 }, confidence: 1 };
       const answers = body.questions.tier
         ? { tier: level, bill_0: level }
@@ -54,11 +63,15 @@ function providers() {
     if (target.hostname !== "api.openai.com") throw new Error(`Unexpected provider ${target.hostname}`);
     const note = body.text.format.name === "tier_note";
     if (note ? options.failNote : options.failWriter) return Response.json({ error: { message: "sensitive" } }, { status: 401 });
-    const value = note ? { note: "SB 524" } : {
+    const writing = body.text.format.name === "takeaway";
+    if (writing) options.excerpts.push(JSON.parse(body.input[0].content[0].text));
+    const value = note ? { note: "SB 524" } : writing ? {
+      title: "Report AI", text: "Disclose AI use.", sectionIds: ["invented"],
+    } : {
       shortTitle: "Police AI use", gist: "Report AI use.",
       regulationAreas: options.tag ? { gov: {
         summary: "Disclosures",
-        takeaways: [{ title: "Report AI", text: "Disclose AI use.", sectionIds: options.cites }],
+        groups: options.skipGroups ? [] : [{ sectionIds: options.cites }],
       } } : {},
     };
     return Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }] });
@@ -86,6 +99,147 @@ test("a failed grade retries after the bill's hash is already saved and updates 
   const ca = await t.run((ctx) => ctx.db.query("states").withIndex("by_code", (q) => q.eq("code", state)).unique());
   expect(ca?.aiRegulation?.summary).toBe(`1 of ${AREAS.length} areas graded.`);
   expect(ca?.verifiedAt).toBeUndefined();
+});
+
+test("a resolvable but unsupported claim is discarded from every surface, not the bill", async () => {
+  const t = create();
+  providers().support = 0.1;
+  await t.mutation(internal.seed.fixtures, {});
+  const result = await t.action(sync.syncState, { state });
+  expect(result.batch?.counts.saved).toBe(1);
+  const area = await t.run((ctx) => ctx.db.query("billRegulationAreas").unique());
+  expect(area?.takeaways).toEqual([]);
+  expect((await t.query(api.bills.detail, { state, externalId }))?.regulationAreas[0].takeaways).toEqual([]);
+  expect(await t.query(api.billRegulationAreas.list, {})).toEqual([]);
+  expect((await t.query(api.billRegulationAreas.summaries, {}))[0].takeawayCount).toBe(0);
+  expect((await t.query(db.billsForArea, { state, regulationArea: "gov" })).bills[0].takeaways).toEqual([]);
+});
+
+test("the writer receives only selected quotes and cannot invent its own anchors", async () => {
+  const options = providers();
+  options.cites = ["s1-a", "s1-b"];
+  const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
+  const result = await describeBill(ctx, {
+    state, number: "AB 1", session: "2026", title: "Unrelated metadata", status: "pending",
+    areas: [{ key: "gov", label: "Government", description: "" }],
+    text: "SECTION 1. Reporting.\n(a) Report AI.\n(b) Disclose AI use.\n(c) Unrelated third duty.",
+  });
+  expect(options.excerpts).toEqual([["Report AI.", "Disclose AI use."]]);
+  expect(result.writerCalls).toBe(2);
+  expect(result.regulationAreas[0].takeaways).toEqual([{
+    title: "Report AI", text: "Disclose AI use.", sectionIds: ["s1-a", "s1-b"], evidenceHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+  }]);
+});
+
+test("the writer, verifier and migrated highlights all get the governing text in reading order", async () => {
+  const options = providers();
+  options.cites = ["s1-a-1"];
+  vi.stubEnv("CLASSIFIER_MODEL", "gpt-6-luna");
+  const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
+  const quotes = ["The agency shall:", "Disclose AI use.", "This act does not apply to private agencies."];
+  const input = {
+    state, number: "AB 1", session: "2026", title: "AI", status: "pending" as const,
+    areas: [{ key: "gov", label: "Government", description: "" }],
+    text: `Section 1. Reports.\n(a) ${quotes[0]}\n(1) ${quotes[1]}\n(2) Collect data.\nSection 2. Exceptions.\n${quotes[2]}`,
+  };
+  const result = await describeBill(ctx, input);
+  const expected = ["s1-a", "s1-a-1", "s2:p:1"];
+  expect(options.excerpts).toEqual([quotes]);
+  expect(result.regulationAreas[0].takeaways[0].sectionIds).toEqual(expected);
+  const migrated = await migrateTakeaways(ctx, input, {
+    shortTitle: "AI", gist: "Reporting", annotations: [{
+      regulationArea: "gov", summary: "Reporting", citationVersion: 2,
+      takeaways: [{ title: "Report AI", text: "Disclose AI use.", sectionIds: ["s1-a-1"] }],
+    }],
+  });
+  expect(migrated.regulationAreas[0].takeaways).toEqual(result.regulationAreas[0].takeaways);
+  expect(migrated.regulationAreas[0].summary).toBe("Reporting");
+  const requests = vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(String(init!.body)));
+  expect(requests.slice(0, 2).every((r) => r.reasoning.effort === "low")).toBe(true);
+  expect(requests.slice(2).map((r) => r.questions.support_0.instructions.evidence)).toEqual([quotes, quotes]);
+});
+
+test("historical verification keeps approved claims without drafting replacements for rejections", async () => {
+  const options = providers();
+  const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
+  const input = {
+    state, number: "AB 1", session: "2026", title: "AI", status: "pending" as const,
+    areas: [{ key: "gov", label: "Government", description: "" }],
+    text: "SECTION 1. Reporting.\n(a) Report AI use.\n(b) Report AI use quarterly.\n(c) Disclose AI use.\n(d) Report AI systems.",
+  };
+  const approved = { title: "AI use", text: "Report AI use.", sectionIds: ["s1-a"] };
+  const bill = { shortTitle: "AI", gist: "AI reporting.", annotations: [
+    { regulationArea: "gov", summary: "Reporting.", takeaways: [approved] },
+  ] };
+  const first = await migrateTakeaways(ctx, input, bill);
+  expect(first.writerCalls).toBe(0);
+  expect(first.evidenceCalls).toBe(1);
+  expect(first.regulationAreas[0].takeaways).toMatchObject([approved]);
+
+  bill.annotations[0].takeaways.push({ title: "No AI reports", text: "Never report AI use.", sectionIds: ["s1-b"] });
+  options.verdicts = [0.98, 0.01];
+  const second = await migrateTakeaways(ctx, input, bill);
+  expect(options.excerpts).toEqual([]);
+  expect(second.writerCalls).toBe(0);
+  expect(second.evidenceCalls).toBe(1);
+  expect(second.regulationAreas[0].takeaways).toEqual(first.regulationAreas[0].takeaways);
+});
+
+test.each([true, false])("verification only uses Jev, preserves grades and skips completed bills (approved: %s)", async (approved) => {
+  const t = create();
+  const options = providers();
+  await t.mutation(internal.seed.fixtures, {});
+  await t.action(sync.syncState, { state });
+  const ref = { state, externalId };
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("billRegulationAreas").unique())!;
+    await ctx.db.patch(row._id, {
+      evidenceVersion: undefined,
+      takeaways: [
+        { title: "Officer report", text: "Law enforcement officer.", sectionIds: ["c13663-b-1"] },
+        { title: "Invalid", text: "No such text.", sectionIds: ["missing"] },
+      ],
+    });
+  });
+  expect(await t.query(api.billRegulationAreas.list, {})).toEqual([]);
+  expect((await t.query(api.bills.detail, ref))?.regulationAreas[0].takeaways).toEqual([]);
+  expect((await t.query(api.snapshot.page, {
+    table: "billRegulationAreas", paginationOpts: { numItems: 10, cursor: null },
+  })).page[0]).toMatchObject({ takeaways: [] });
+  const migrate = async () => {
+    await t.action(internal.legiscan.rerun.redescribe, { unverifiedOnly: true, externalIds: [externalId] });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+  };
+  const grades = () => t.run((ctx) => ctx.db.query("stateRegulationAreaGrades").collect());
+  const before = await grades();
+  expect(before).toHaveLength(1);
+  vi.mocked(fetch).mockClear();
+  vi.stubEnv("OPENAI_API_KEY", "");
+  options.support = approved ? 0.98 : 0.1;
+  await migrate();
+  const updated = (await t.query(api.bills.detail, ref))!.regulationAreas[0];
+  expect(updated.takeaways.map((x) => x.title)).toEqual(approved ? ["Officer report"] : []);
+  expect(await grades()).toEqual(before);
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [], grades: [] });
+  const run = (await t.query(api.pipelineRuns.list, {})).find((r) => r.job === `migrateTakeaways:${state}`);
+  expect(run?.ok).toBe(true);
+  expect(run?.summary).toContain(approved ? "kept 1/2 takeaways" : "kept 0/2 takeaways, bills with none: 1 (1 enacted)");
+  expect(run?.summary).toContain("typesafe 1, openai 0; retiered 0");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await migrate();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await expect(t.action(internal.legiscan.rerun.redescribe, { unverifiedOnly: true })).rejects.toThrow("Select a state");
+  await expect(t.action(internal.legiscan.rerun.redescribe, { state, batchSize: 0 })).rejects.toThrow("Invalid batch size");
+});
+
+test("an invalid evidence response cannot publish unchecked highlights", async () => {
+  const t = create();
+  providers().support = 1.2;
+  await t.mutation(internal.seed.fixtures, {});
+  const result = await t.action(sync.syncState, { state });
+  expect(result.batch?.counts.errors[0]).toContain("Invalid evidence check");
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [externalId], grades: [] });
+  expect(await t.run((ctx) => ctx.db.query("bills").unique())).toBeNull();
 });
 
 test("writer failure preserves the old text and retries even after a session rolls over", async () => {
@@ -117,19 +271,19 @@ test.each([[], ["c13663-a", "unknown"]].map((cites) => ({ cites })))(
     await t.mutation(internal.seed.fixtures, {});
     options.cites = cites;
     const failed = await t.action(sync.syncState, { state });
-    expect(failed.batch?.counts.errors[0]).toContain("Invalid takeaway or citation");
+    expect(failed.batch?.counts.errors[0]).toContain("Invalid evidence selection");
     expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [externalId], grades: [] });
     expect(await t.run((ctx) => ctx.db.query("bills").unique())).toBeNull();
-    options.cites = ["c13663-a", "c13663-a"];
+    options.cites = ["c13663-b-1", "c13663-b-1"];
     await t.action(sync.syncState, { state, queuedOnly: true });
     const area = await t.run((ctx) => ctx.db.query("billRegulationAreas").unique());
-    expect(area).toMatchObject({ citationVersion: 2, takeaways: [{ sectionIds: ["c13663-a"] }] });
+    expect(area).toMatchObject({ citationVersion: 4, takeaways: [{ sectionIds: ["c13663-b-1"] }] });
   },
 );
 
 test("an oversized preamble cannot turn a structured bill into an uncited one", async () => {
   const options = providers();
-  options.cites = [];
+  options.skipGroups = true;
   const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
   const input = {
     state, number: "AB 1", session: "2026", title: "Test", status: "enacted" as const,
@@ -139,7 +293,9 @@ test("an oversized preamble cannot turn a structured bill into an uncited one", 
   await expect(describeBill(ctx, input)).rejects.toThrow("No complete citation");
   expect(ctx.runMutation).not.toHaveBeenCalled();
   const unstructured = await describeBill(ctx, { ...input, text: "Scanned bill without section markers." });
-  expect(unstructured.regulationAreas[0].takeaways[0].sectionIds).toEqual([]);
+  expect(unstructured.regulationAreas[0].takeaways).toEqual([]);
+  expect(options.excerpts).toEqual([]);
+  expect(unstructured.evidenceCalls).toBe(0);
 });
 
 test("an AI bill without a rubric is published without inventing a grade", async () => {

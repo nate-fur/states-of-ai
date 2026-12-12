@@ -61,10 +61,14 @@ export async function callWithSchema<T>(
 
   await ctx.runMutation(internal.apiUsage.reserve, { api: "openai", cap: openaiCap() });
 
+  const model = classifierModel();
+  const draft = args.schema.name === "takeaway";
+  const lunaEvidence = model === "gpt-6-luna" && (draft || args.schema.name === "select_evidence");
   const body = {
-    model: classifierModel(),
+    model,
+    ...(lunaEvidence && { reasoning: { effort: "low" } }),
     // Reasoning models spend part of this on thinking, so keep it roomy.
-    max_output_tokens: args.maxTokens ?? 16_000,
+    max_output_tokens: args.maxTokens ?? (lunaEvidence ? (draft ? 3072 : 5000) : 16_000),
     instructions: args.system,
     input: [{ role: "user", content: args.content }],
     text: {

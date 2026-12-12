@@ -1,11 +1,12 @@
 import "server-only";
 import { convexQuery, convexUrl } from "@/lib/convex";
+import { evidenceHash, type VerifiedClaim } from "./evidence";
 import { citableIds, parseBill } from "./parse";
 import { isBillId, type BillAreaAnnotation, type BillDetail, type BillRecord, type BillTextInfo } from "./types";
 
 type DetailRow = {
   bill: BillRecord;
-  regulationAreas: BillAreaAnnotation[];
+  regulationAreas: (Omit<BillAreaAnnotation, "takeaways"> & { takeaways: VerifiedClaim[] })[];
   text: (BillTextInfo & { url: string | null }) | null;
 };
 
@@ -41,15 +42,18 @@ export async function loadBillDetail(state: string, ref: string): Promise<BillDe
   // present a missing or ambiguous historical citation as a working link.
   const areas = row.regulationAreas ?? [];
   const version = areas[0]?.citationVersion ?? 1;
-  const known = new Set(text && areas.length ? citableIds(parseBill(text, version)) : []);
-  const regulationAreas = areas.map((area) => ({
-    ...area,
-    takeaways: area.takeaways.map((t) => {
-      const ids = [...new Set(t.sectionIds)];
-      const sectionIds = (area.citationVersion ?? 1) === version ? ids.filter((id) => known.has(id)) : [];
-      const unresolved = ids.length - sectionIds.length;
-      return { ...t, sectionIds, ...(unresolved ? { unresolved } : {}) };
-    }),
+  const lines = text && areas.length ? parseBill(text, version) : [];
+  const known = new Set(citableIds(lines));
+  const passages = new Map(lines.filter((l) => known.has(l.id)).map((l) => [l.id, l]));
+  const regulationAreas = await Promise.all(areas.map(async (area) => {
+    const takeaways = [];
+    for (const claim of area.takeaways) {
+      if (area.citationVersion !== version || !claim.evidenceHash || !claim.sectionIds.length
+        || claim.sectionIds.some((id) => !passages.has(id))) continue;
+      if (await evidenceHash(claim, passages) !== claim.evidenceHash) continue;
+      takeaways.push({ title: claim.title, text: claim.text, sectionIds: claim.sectionIds });
+    }
+    return { ...area, takeaways };
   }));
   return { bill: row.bill, regulationAreas, text, textInfo };
 }

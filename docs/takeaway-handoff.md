@@ -1,0 +1,38 @@
+# Bill takeaway handoff — December 12, 2026
+
+Continue on `cursor/takeaway-evidence-2d49`, [PR #4](https://github.com/nate-fur/states-of-ai/pull/4), base `main`. **Research checkpoint, not ready for nationwide rollout.** The user asked to stop here to limit coding-agent costs. Don't start another paid run, change caps, deploy, merge or migrate production without a new go-ahead. No trial results were written to production. An earlier five-bill preview used Sol and reviewed mappings; it is not evidence of the current results.
+
+## Goal and work saved
+
+Every clickable title and explanation should be supported by the exact visible highlight, not a nearby heading. Fix generation upstream; no recovery writer, guessed links, or forced takeaways. The original example is KS SB 51 (`1931363`), introduced text §3(b)(1)–(3): 15/30/60 years at $250M/$500M/$1B. Choosing the correct legislative **draft** is a separate issue the user deferred.
+
+- The existing branch selects passages, writes from each isolated group, checks quantities and semantic support with Jev, and pins the words and ids with a hash. The reader hides unsupported or stale links. Verification-only migration is **not** regeneration: it discards failed claims and does not refresh grades. See [pipeline](pipeline.md#citation-accuracy).
+- `11aec57`: outline v4 in `src/lib/bill/parse.ts` restores MN numbered PDF subdivisions, AZ nested markers and PA unnumbered duties. Old outlines stay readable. Schema, ingestion and reader tests updated.
+- `df2a193`: `evidenceGroups` in `src/lib/bill/evidence.ts` completes list lead-ins and recognized exclusions in reading order before `convex/legiscan/describe.ts` drafts or migrates. Missing required text drops the group. `convex/legiscan/evidence.ts` checks scope, polarity and paraphrases; cutoff remains 0.80. Luna low reasoning is conditional on the configured model. No production switch or OpenRouter integration.
+- Offline checks passed: `npm test` (53 tests + four parser checks), `npx tsc --noEmit --incremental false`, `npx tsc -p convex/tsconfig.json`, changed-file ESLint and `git diff --check`. The last two structural fixes (combined markers following a sibling and AK page headers/threshold lists) were tested offline **after** the paid run. Do not attribute improved coverage to them yet.
+
+## Evidence, costs and limits
+
+The same nonrandom 30 bills span 15 states, nine categories and 46 bill/category pairs. Counts below are distinct accepted takeaways, **not** human accuracy scores. The original refined Luna run covered 26/30 bills with 99 claims. Revised Luna `scope1` covered **25/30 with 92**: 115 writing attempts, 3 empty, 1 filtered before the judge, 111 judged, 19 rejected. MN SF 5303, AZ HB 4040 and PA HB 2669 regained takeaways; review AZ's long group and MN's conditional exception wording. KS's duration claim cited exactly `s3-b` and its three children.
+
+Jev classified all 16 labeled examples correctly in one live batch (`scripts/evidence-cases.ts`, `scripts/evidence-calibration.ts`). This checks the judge, not end-to-end accuracy. DeepSeek Flash and GLM Legal both turned PA SB 1349's “may not strip” into a requirement when the parent was missing. Check that and CA SB 243's **known minors** limitation on every iteration. Do not lower the threshold just to raise coverage.
+
+Trial budget: $5 total; last metered estimate $1.50 plus $0.15 unresolved request holds. These are provider costs only, **not coding-agent charges**. Full regeneration target under $20; Luna roughly $3 for takeaways on 1,465 bills before captions/retries, versus ~$51 for Sol. Not a guarantee. The 8,000 monthly OpenAI call cap could stop regeneration; estimate actual headroom and add a dollar stop before requesting rollout. Do not raise it now.
+
+## Next steps, in order
+
+1. Reproduce the five empty results offline. **AK SB 250:** confirm the exclusion includes both thresholds, not page header “34”. **PA HR 564:** `RESOLVED` directives were merged with preamble prose; isolate the actual study and reporting obligation without implying a mandate on data centers. **PA SB 806:** one overly broad advertising group scored 0.73; separate duties and keep the subsection (b) exceptions. **PA SB 1344:** separate repeal, reporting, transfer and spending conditions; do not present the bracketed repealed incentive as current. **NJ A 4015:** child privacy bill tagged chatbots; evaluate the tag rather than inventing a chatbot rule.
+2. Add small regression fixtures, record why each area is empty (no anchor, no selection, incomplete group, abstention, local filter, judge veto), and measure highlight length and scope, not just counts. Avoid attaching unrelated clauses or treating all exceptions as a single rule.
+3. If authorized, rerun the same sample and automate a **fresh** 100–150-bill holdout, with manual review of difficult cases. Proposed target: ≥95% coverage of genuinely relevant bills, all omissions explained, no material reversals in review. Report before any nationwide action.
+
+## Reproduction
+
+On the original VM only, `/tmp/compare-2d49/` holds `inputs.json` (text, hashes and tags), `balanced-*.json`, `scope1-*.json`, cached `call-*.json`, `meter.json` and `meter-router.json`. `node /tmp/estimate-models.mjs balanced scope1` reads those offline. `/tmp/compare-takeaways.mjs` makes **paid** requests, depends on temporary compiled bundles and skips completed variant names. Do not reuse it blindly or reset its ledgers. For a fresh VM, reconstruct inputs via the read-only `bills:list`, `bills:detail` and `regulationAreas:list` queries, recording text hashes; changed versions are not like-for-like. Run `describeBill` with a metered provider harness, not a publishing mutation. Never commit keys, signed URLs or raw provider logs.
+
+LegiScan external IDs in original order:
+
+```
+1931363 2109445 1903879 1970030 2060937 2092601 1949687 2035307 2072055 2117138
+2131588 2153541 2051282 2148684 2069496 2110864 2090126 2118926 2157542 2157228
+2155198 2154558 2109776 2112166 2152957 2152950 2150392 2149138 2155692 2154566
+```

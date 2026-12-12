@@ -38,7 +38,7 @@ For each state:
 4. Get the latest text of each bill. Titles are often vague, so the classifier needs the full text. LegiScan returns it as HTML or PDF depending on the state. HTML is stripped to plain text. PDF is converted to plain text once with a PDF library. The full text is stored in Convex file storage, with no size cap, so the classifier can be re-run later without another LegiScan call. Each text also has a hash. If the text hash matches the saved one, skip the classifier and only update the bill's status. If it differs, the stored text is replaced.
 5. Jev (TypeSafe's System One model) scores relevance and each regulation area separately. Long bills go in parts of about 40,000 characters, and each probability is the highest across the parts. Keep bills with relevance at least 0.5. Each area independently needs 0.5 to count. An AI bill outside the nine rubrics still gets a title, gist and reader, but no area annotations or contribution to a grade.
 
-   Then the writer, a generative model (OpenAI, `CLASSIFIER_MODEL`), which only runs for bills that pass. The text is split into provisions, each with a stable id like `c22602-b-1` for § 22602(b)(1), and the writer sees those ids next to the text. Given the areas Jev picked, it writes a short title, a one or two sentence gist, and for each area a one-line summary plus one to five takeaways. A takeaway is a plain-English claim with the ids of the provisions that support it, so the Bill Reader can highlight them. The writer cannot add or drop areas.
+   For bills that pass, OpenAI (`CLASSIFIER_MODEL`) writes the title, gist and area summaries, and selects groups of provisions for each area Jev picked. It then writes one takeaway at a time using only the selected passages. Jev checks each draft against those same passages. Zero to five takeaways can be published per area.
 
 6. Publish the bill, text pointer, annotations, hashes and grade invalidations in one transaction. A writer failure leaves the previously published version intact.
 7. Re-tier queued areas, including prior failures. For each of those areas, load the state's enacted bills in the area with their per-area summaries and takeaways, and ask Jev to score them against the area's five-line rubric (what tier 0 to 4 means for that area): once for the state's enacted law taken together, and once per bill on its own. The tier is the level Jev puts the most probability on; its confidence is saved with the grade, so a flat answer (a bill the rubric does not describe well) is easy to spot. The basis bills are the enacted bills that reach at least Light on their own. Pending bills do not raise a tier, so they are left out of the grading. The writer then puts the tier and its basis into a one-sentence note.
@@ -58,8 +58,10 @@ flowchart TD
   TH -- no --> CL[Classifier: Jev]
   CL --> R{Really about AI?}
   R -- no --> X2[Drop]
-  R -- yes --> WR[Writer: title, gist, per-area text]
-  WR --> SV[Save bill, per-area summaries and takeaways, hashes]
+  R -- yes --> WR[Summarize and select evidence]
+  WR --> DR[Draft from each group of passages]
+  DR --> EV[Check claims against passages with Jev]
+  EV --> SV[Save bill, summaries, approved takeaways and hashes]
   ST --> SV
   SV --> CH{Any grade work pending?}
   CH -- no --> X3[Done]
@@ -70,11 +72,19 @@ flowchart TD
 
 ### Citation accuracy
 
-The writer and reader use the same outline for a given text hash and `billRegulationAreas.citationVersion`. New annotations use version 2, which distinguishes bare letters from nested parenthesized letters (`4. a. (1) (c)` → `s4-a-1-c`), joins wrapped subsection references and labels definitions. Repeated ids get occurrence suffixes on **all** matches (`s1-a~1`, `s1-a~2`). An unsuffixed legacy id never selects an arbitrary match.
+The writer and reader use the same outline for a given text hash and `billRegulationAreas.citationVersion`. Version 2 distinguishes bare letters from nested parenthesized letters (`4. a. (1) (c)` → `s4-a-1-c`), joins wrapped subsection references and labels definitions. Repeated ids get occurrence suffixes on **all** matches (`s1-a~1`, `s1-a~2`). An unsuffixed legacy id never selects an arbitrary match.
 
-Only complete provisions included in the writer input are eligible. A missing or unknown citation on a structured takeaway fails the write and leaves it queued. Text without citable structure may have uncited takeaways. These checks verify targets, not whether a claim follows from them. Compare the highlighted language, including deadlines and exceptions, to the claim before treating it as reviewed.
+Version 3 recognizes `New Sec.` / `New Section` headings. New writes use version 4, which also handles page.line gutters, `Subd.` headings, spaced markers, bare capitals and unnumbered operative paragraphs. Reads still use the saved version.
 
-Existing annotations without a version retain the old outline. The web API withholds unresolved targets and the reader marks them unavailable. `convex/legiscan/citationReviews.ts` supplies reviewed targets for the two affected NJ chaptered revisions (A 4015 and S 3379) on read; it does not change grades, rewrite storage or call providers. A different hash or a new description bypasses these corrections. For other legacy rows, review the text before using a targeted `redescribe` (below); this regenerates claims and can change grades.
+Only complete provisions in the selection input are eligible. A missing or unknown id in a selected group fails the write. Before drafting, `evidenceGroups` adds governing list introductions and recognized act/section exclusions in source order. A dangling introduction or missing required passage drops the group. Migration also completes groups before verification, without rewriting claims. This is structural, not a general resolver of exceptions or cross-references.
+
+Unstructured bills and areas without self-contained evidence can have summaries but no takeaways. The selection step cannot write a takeaway, and the draft step cannot change citations: code attaches the completed ids. Identical groups share one draft per bill. When `CLASSIFIER_MODEL=gpt-6-luna`, only selection and takeaway drafts use low reasoning; this does not switch the configured model.
+
+Before publication, local checks reject incomplete groups, empty lines and amendment headings, and screen for topical overlap and explicit amounts, percentages and durations. Jev then checks **both the headline and explanation** against the highlighted bodies, excluding labels and surrounding text. Each question contains its own evidence; questions are batched up to 40,000 characters. A score below 0.8, an abstention or evidence too large to check intact drops the whole takeaway. Provider errors and malformed verdicts abort the write, preserving the previous revision. These checks reduce errors; they cannot establish that the supplied bill is the final legislative version.
+
+The reader recomputes a SHA-256 hash of the title, explanation, ids and exact passage bodies using the stored text. Missing or changed evidence hides the takeaway. Reads never call a model or search for a substitute passage.
+
+**Rollout:** deploying the publication check hides unverified legacy takeaways from readers, exports and the tier agent without deleting them. Bills and summaries remain available. Deployment does not run a migration. Plan the paid, scoped `redescribe` runs below before enabling this in production.
 
 ### Monitoring and recovery
 
@@ -109,12 +119,16 @@ npx convex run legiscan/sync:syncState '{"state":"CA","queuedOnly":true,"maxTota
 ### Re-running the agents without LegiScan, from the stored texts
 
 - `reclassify` re-runs the classifier (Jev) on every saved bill, or one state's, or a list of ids. Bills that no longer pass are dropped. Bills whose areas changed are handed to the writer again, since summaries and takeaways are per area; bills whose areas stayed the same keep their text and only get fresh probabilities. Touched areas are re-tiered. Use it after changing an area's description or rubric, or the thresholds. Cost: one Jev call per text part, OpenAI calls only where tags moved.
-- `redescribe` re-runs the writer on saved bills without changing their tags, then re-tiers their areas. Use it after changing the writing prompt or the generative model. Cost: one OpenAI call per bill.
+- `redescribe` re-runs the writer on saved bills without changing their tags, then re-tiers their areas. Cost: one OpenAI selection call per bill plus one per distinct eligible group, Jev evidence checks and re-tiering. Sync and rerun default to one bill per scheduled action to allow for the additional calls.
+- `redescribe` with `unverifiedOnly: true` is a **Jev-only historical cleanup**. It requires a state or specific bill IDs. It skips completed bills, checks existing claims against matching text, and replaces the stored takeaway lists with only the approved claims, even if none pass. Reviewed id corrections for NJ A 4015, NJ S 3379 and the KS SB 51 **introduced** draft are migration hints only, restricted to exact revisions and still subject to verification.
+
+  There are no replacements, OpenAI calls, grade refreshes or new grade queue entries in this mode. Existing summaries, tags, grades and captions stay as they were; the next normal re-tier uses the verified inputs. Check `pipelineRuns:list` for `migrateTakeaways:XX`: kept/checked claims, bills left with none (including the enacted subset), missing texts, errors and call counts. Counts cover successfully migrated bills in that run only. Run separately from state syncs. For any later, separately approved rewrites, target specific `externalIds` with the ordinary `redescribe` command. That command incurs writer and re-tiering costs.
 - `retier` re-runs the tier agent (Jev, plus one note per area from the writer) for every graded area and rescores. Use it after changing a rubric.
 
 ```
 npx convex run legiscan/rerun:reclassify '{}'
 npx convex run legiscan/rerun:redescribe '{"state":"CA"}'
+npx convex run legiscan/rerun:redescribe '{"state":"KS","externalIds":["1931363"],"unverifiedOnly":true}'
 npx convex run legiscan/rerun:retier '{}'
 ```
 

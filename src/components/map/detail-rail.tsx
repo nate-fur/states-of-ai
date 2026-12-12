@@ -124,7 +124,7 @@ export function DetailRail({
               )}
               {data.buckets.map((t) => {
                 const rows = bill?.regulationAreas.find((a) => a.regulationArea === t.k)?.takeaways ?? [];
-                const count = rows.length || t.takeaways;
+                const count = bill ? rows.length : t.takeaways;
                 const hasMore = count > 0;
                 const open = openPol === t.k;
                 const rowClick = () => {
@@ -185,7 +185,7 @@ export function DetailRail({
                                     style={{ transition: "border-color .2s ease" }}
                                   >
                                     <span className="font-map-serif text-[15px] leading-[1.3]">{k.title}</span>
-                                    {citation && <span className="font-map-mono text-[11px] text-dim">{citation}</span>}
+                                    <span className="font-map-mono text-[11px] text-mute">{citation}</span>
                                   </button>
                                 );
                               })
