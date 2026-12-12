@@ -29,7 +29,7 @@ afterEach(() => {
 function providers() {
   const options = {
     tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-a"], support: 0.98,
-    skipGroups: false, extraGroups: [] as string[][], excerpts: [] as string[][], verdicts: [] as number[],
+    skipGroups: false, excerpts: [] as string[][], verdicts: [] as number[],
   };
   const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
@@ -71,7 +71,7 @@ function providers() {
       shortTitle: "Police AI use", gist: "Report AI use.",
       regulationAreas: options.tag ? { gov: {
         summary: "Disclosures",
-        groups: options.skipGroups ? [] : [options.cites, ...options.extraGroups].map((sectionIds) => ({ sectionIds })),
+        groups: options.skipGroups ? [] : [{ sectionIds: options.cites }],
       } } : {},
     };
     return Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }] });
@@ -131,7 +131,7 @@ test("the writer receives only selected quotes and cannot invent its own anchors
   }]);
 });
 
-test("migration spends no writer calls on passing claims and never drafts more replacements than needed", async () => {
+test("historical verification keeps approved claims without drafting replacements for rejections", async () => {
   const options = providers();
   const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
   const input = {
@@ -149,17 +149,15 @@ test("migration spends no writer calls on passing claims and never drafts more r
   expect(first.regulationAreas[0].takeaways).toMatchObject([approved]);
 
   bill.annotations[0].takeaways.push({ title: "No AI reports", text: "Never report AI use.", sectionIds: ["s1-b"] });
-  options.cites = ["s1-a"];
-  options.extraGroups = [["s1-c"], ["s1-d"]];
-  options.verdicts = [0.98, 0.01, 0.2];
+  options.verdicts = [0.98, 0.01];
   const second = await migrateTakeaways(ctx, input, bill);
-  expect(options.excerpts).toEqual([["Disclose AI use."]]);
-  expect(second.writerCalls).toBe(2);
-  expect(second.evidenceCalls).toBe(2);
+  expect(options.excerpts).toEqual([]);
+  expect(second.writerCalls).toBe(0);
+  expect(second.evidenceCalls).toBe(1);
   expect(second.regulationAreas[0].takeaways).toEqual(first.regulationAreas[0].takeaways);
 });
 
-test("migration keeps approved legacy claims, regenerates rejected ones and skips completed bills", async () => {
+test.each([true, false])("verification only uses Jev, preserves grades and skips completed bills (approved: %s)", async (approved) => {
   const t = create();
   const options = providers();
   await t.mutation(internal.seed.fixtures, {});
@@ -184,15 +182,24 @@ test("migration keeps approved legacy claims, regenerates rejected ones and skip
     await t.action(internal.legiscan.rerun.redescribe, { unverifiedOnly: true, externalIds: [externalId] });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
   };
-  options.cites = ["c13663-a-1"];
+  const grades = () => t.run((ctx) => ctx.db.query("stateRegulationAreaGrades").collect());
+  const before = await grades();
+  expect(before).toHaveLength(1);
+  vi.mocked(fetch).mockClear();
+  vi.stubEnv("OPENAI_API_KEY", "");
+  options.support = approved ? 0.98 : 0.1;
   await migrate();
-  const [updated] = await t.query(api.billRegulationAreas.list, {});
-  expect(updated.takeaways.map((x) => x.title)).toEqual(["Officer report", "Report AI"]);
-  expect((await t.query(api.bills.detail, ref))?.regulationAreas[0].takeaways).toEqual(updated.takeaways);
-  expect(options.excerpts).toHaveLength(2);
-  const calls = vi.mocked(fetch).mock.calls.length;
+  const updated = (await t.query(api.bills.detail, ref))!.regulationAreas[0];
+  expect(updated.takeaways.map((x) => x.title)).toEqual(approved ? ["Officer report"] : []);
+  expect(await grades()).toEqual(before);
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [], grades: [] });
+  const run = (await t.query(api.pipelineRuns.list, {})).find((r) => r.job === `migrateTakeaways:${state}`);
+  expect(run?.ok).toBe(true);
+  expect(run?.summary).toContain(approved ? "kept 1/2 takeaways" : "kept 0/2 takeaways, bills with none: 1 (1 enacted)");
+  expect(run?.summary).toContain("typesafe 1, openai 0; retiered 0");
+  expect(fetch).toHaveBeenCalledTimes(1);
   await migrate();
-  expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
+  expect(fetch).toHaveBeenCalledTimes(1);
   await expect(t.action(internal.legiscan.rerun.redescribe, { unverifiedOnly: true })).rejects.toThrow("Select a state");
   await expect(t.action(internal.legiscan.rerun.redescribe, { state, batchSize: 0 })).rejects.toThrow("Invalid batch size");
 });

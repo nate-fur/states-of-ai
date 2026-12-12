@@ -240,9 +240,13 @@ export const saveClassification = internalMutation({
         throw new Error("Annotations changed during migration");
       }
     }
-    const keys = regulationAreas.map((a) => a.key);
-    await invalidate(ctx, state, [...existing.regulationAreas, ...keys]);
-    if (!migrationRowIds) await ctx.db.patch(existing._id, { relevance, shortTitle, gist, regulationAreas: keys });
+    // A verification pass is editorial only. Do not enqueue grade work:
+    // draining that queue also calls the writer for each area's caption.
+    if (!migrationRowIds) {
+      const keys = regulationAreas.map((a) => a.key);
+      await invalidate(ctx, state, [...existing.regulationAreas, ...keys]);
+      await ctx.db.patch(existing._id, { relevance, shortTitle, gist, regulationAreas: keys });
+    }
     await replaceBillAreas(ctx, { externalId, state, textHash, regulationAreas });
   },
 });

@@ -20,6 +20,8 @@ import { isOutOfBudget } from "./openai";
 // `redescribe` re-runs the writer on saved bills without changing their
 // tags, then re-tiers their areas (the tier agent reads the summaries).
 // Use it after changing the writing prompt or the generative model.
+// With unverifiedOnly, check existing claims with Jev only. Neither the
+// takeaway writer nor the grade caption writer runs in this mode.
 //
 // `retier` re-runs the tier agent (Jev plus one note per area) for every
 // graded area and rescores. Use it after changing a rubric.
@@ -38,6 +40,12 @@ const counts = v.object({
   missingText: v.number(),
   typesafeCalls: v.number(),
   openaiCalls: v.number(),
+  verification: v.optional(v.object({
+    checked: v.number(),
+    kept: v.number(),
+    emptyBills: v.number(),
+    emptyEnacted: v.number(),
+  })),
   errors: v.array(v.string()),
 });
 type Counts = typeof counts.type;
@@ -50,8 +58,12 @@ function emptyCounts(): Counts {
 }
 
 function describe(c: Counts): string {
+  const stats = c.verification;
+  const progress = stats
+    ? `verified ${c.described} bills, kept ${stats.kept}/${stats.checked} takeaways, bills with none: ${stats.emptyBills} (${stats.emptyEnacted} enacted)`
+    : `classified ${c.classified}, changed ${c.changed}, dropped ${c.dropped}, described ${c.described}`;
   return (
-    `classified ${c.classified}, changed ${c.changed}, dropped ${c.dropped}, described ${c.described}, missingText ${c.missingText}, ` +
+    `${progress}, missingText ${c.missingText}, ` +
     `typesafe ${c.typesafeCalls}, openai ${c.openaiCalls}` +
     (c.errors.length ? `, errors ${c.errors.length}` : "")
   );
@@ -133,6 +145,7 @@ export const batch = internalAction({
 
     const areas: Area[] = await ctx.runQuery(internal.legiscan.db.areas, {});
     const migrate = job === "migrateTakeaways";
+    if (migrate) c.verification ??= { checked: 0, kept: 0, emptyBills: 0, emptyEnacted: 0 };
     const bills = await ctx.runQuery(internal.legiscan.db.billsWithText, { state, externalIds: batch, migrate });
 
     for (const bill of bills) {
@@ -193,7 +206,6 @@ export const batch = internalAction({
           : await describeBill(ctx, { ...input, areas: tagged });
         c.openaiCalls += prose.writerCalls;
         c.typesafeCalls += prose.evidenceCalls;
-        c.described++;
         await ctx.runMutation(internal.legiscan.db.saveClassification, {
           externalId: bill.externalId,
           state,
@@ -204,6 +216,17 @@ export const batch = internalAction({
           migrationRowIds: migrate ? bill.annotations.map((a) => a._id) : undefined,
           regulationAreas: prose.regulationAreas.map((a) => ({ ...a, probability: probability(a.key) })),
         });
+        c.described++;
+        if (migrate && c.verification) {
+          const kept = prose.regulationAreas.reduce((n, a) => n + a.takeaways.length, 0);
+          c.verification.checked += bill.annotations.reduce((n, a) => n + a.takeaways.length, 0);
+          c.verification.kept += kept;
+          if (kept === 0) {
+            c.verification.emptyBills++;
+            if (bill.status === "enacted") c.verification.emptyEnacted++;
+          }
+          continue;
+        }
         // Summaries feed the tier agent too, so old and new areas are re-tiered.
         bill.regulationAreas.forEach((k) => touched.add(k));
         keys.forEach((k) => touched.add(k));
@@ -229,7 +252,7 @@ export const batch = internalAction({
       return { counts: c, remaining: rest.length, done: false };
     }
 
-    const retiered = stop ? 0 : await retierAreas(ctx, state, [...touched], areas, c);
+    const retiered = stop || migrate ? 0 : await retierAreas(ctx, state, [...touched], areas, c);
     await ctx.runMutation(internal.pipelineRuns.finish, {
       id: runId,
       ok: c.errors.length === 0 && c.missingText === 0,

@@ -120,13 +120,7 @@ Use a headline under eight words and one or two sentences under 35 words. Preser
   return { title: result.title.trim(), text: result.text.trim() };
 }
 
-type Retained = AreaText & { limit: number };
-
-export function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
-  return generate(ctx, input, []);
-}
-
-async function generate(ctx: ActionCtx, input: DescribeInput, retained: Retained[]): Promise<DescribeResult> {
+export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
   const citationVersion = outlineVersion(input.text);
   const lines = parseBill(input.text, citationVersion);
   const source = writerSource(lines, MAX_TEXT_CHARS);
@@ -155,9 +149,7 @@ async function generate(ctx: ActionCtx, input: DescribeInput, retained: Retained
     if (!selection?.summary?.trim() || !Array.isArray(selection.groups) || selection.groups.length > 5) {
       throw new Error(`Malformed evidence selection for ${key}`);
     }
-    const prior = retained.find((a) => a.key === key);
-    const takeaways = prior?.takeaways.slice() ?? [];
-    const seen = new Set(takeaways.map((t) => JSON.stringify(t.sectionIds.slice().sort())));
+    const seen = new Set<string>();
     const group: CitedClaim[] = [];
     for (const item of selection.groups) {
       if (!Array.isArray(item.sectionIds) || !item.sectionIds.length || item.sectionIds.some((id) => !known.has(id))) {
@@ -166,7 +158,7 @@ async function generate(ctx: ActionCtx, input: DescribeInput, retained: Retained
       const sectionIds = [...new Set(item.sectionIds)];
       if (sectionIds.some((id) => !substantive(passages.get(id)!))) continue;
       const signature = JSON.stringify(sectionIds.slice().sort());
-      if (seen.has(signature) || takeaways.length + group.length >= (prior?.limit ?? 5)) continue;
+      if (seen.has(signature)) continue;
       seen.add(signature);
       let draft = unique.get(signature);
       if (!draft) {
@@ -179,7 +171,7 @@ async function generate(ctx: ActionCtx, input: DescribeInput, retained: Retained
       group.push(draft);
     }
     drafts.set(key, group);
-    regulationAreas.push({ key, citationVersion, summary: prior?.summary ?? selection.summary.trim(), takeaways });
+    regulationAreas.push({ key, citationVersion, summary: selection.summary.trim(), takeaways: [] });
   }
   const { accepted, calls } = await checkEvidence(ctx, [...unique.values()], passages);
   for (const area of regulationAreas) {
@@ -200,8 +192,8 @@ type LegacyBill = {
   annotations: { regulationArea: string; summary: string; citationVersion?: CitationVersion; takeaways: CitedClaim[] }[];
 };
 
-/** One-time mode of redescribe. Retain claims only after checking the old
- * and current outlines agree and the same judge approves the actual text. */
+/** Verification only: never send a historical bill to the writer.
+ * Require matching outlines and an independent verdict on the highlighted text. */
 export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bill: LegacyBill): Promise<DescribeResult> {
   const citationVersion = outlineVersion(input.text);
   const lines = parseBill(input.text, citationVersion);
@@ -220,26 +212,13 @@ export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bil
     }
   }
   const { accepted, calls } = await checkEvidence(ctx, candidates, passages);
-  const rewrite: Area[] = [];
-  const retained: Retained[] = [];
   const regulationAreas: AreaText[] = input.areas.map((area) => {
     const old = bill.annotations.find((a) => a.regulationArea === area.key);
     if (!old) throw new Error("Missing matching annotation for migration");
     const takeaways = old.takeaways.flatMap((t) => accepted.get(t) ?? []);
-    const verified = { key: area.key, summary: old.summary, citationVersion, takeaways };
-    if (takeaways.length !== old.takeaways.length && passages.size) {
-      rewrite.push(area);
-      retained.push({ ...verified, limit: Math.min(old.takeaways.length, 5) });
-    }
-    return verified;
+    return { key: area.key, summary: old.summary, citationVersion, takeaways };
   });
-  const result = { shortTitle: bill.shortTitle, gist: bill.gist, regulationAreas, writerCalls: 0, evidenceCalls: calls };
-  if (!rewrite.length) return result;
-  const updated = await generate(ctx, { ...input, areas: rewrite }, retained);
-  result.writerCalls = updated.writerCalls;
-  result.evidenceCalls += updated.evidenceCalls;
-  result.regulationAreas = regulationAreas.map((a) => updated.regulationAreas.find((b) => b.key === a.key) ?? a);
-  return result;
+  return { shortTitle: bill.shortTitle, gist: bill.gist, regulationAreas, writerCalls: 0, evidenceCalls: calls };
 }
 
 // The tier caption. Jev has already picked the tier and the basis bills;
