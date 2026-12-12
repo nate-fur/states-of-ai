@@ -1,0 +1,3027 @@
+{
+  "summary": {
+    "model": "gpt-6-luna",
+    "bills": 30,
+    "billsWithTakeaways": 28,
+    "takeaways": 108,
+    "errors": 0,
+    "omissions": {
+      "judge-veto": 19,
+      "incomplete-group": 11,
+      "no-selection": 5,
+      "writer-abstained": 3
+    },
+    "usage": {
+      "openaiCalls": 152,
+      "typesafeCalls": 28,
+      "inputTokens": 195915,
+      "outputTokens": 50896,
+      "reasoningTokens": 31963
+    }
+  },
+  "results": [
+    {
+      "externalId": "1931363",
+      "state": "KS",
+      "number": "SB 51",
+      "textHash": "389aa47cae0eaacbab6d6a8a1e712b88",
+      "writerCalls": 5,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Kansas offers qualifying data centers a long-term sales tax exemption, but adds no grid-interconnection, energy-use, or water-use requirements.",
+          "takeaways": [
+            {
+              "title": "Data Center Sales Tax Exemption",
+              "text": "A qualified firm meeting the investment and job thresholds may receive a sales tax exemption for eligible data center costs and specified labor services, after applying and signing an agreement.",
+              "sectionIds": [
+                "s2-a",
+                "s2-a-1",
+                "s2-a-2",
+                "s2-b",
+                "s2-b-1",
+                "s2-b-2",
+                "s2-b-3",
+                "s2-b-4"
+              ]
+            },
+            {
+              "title": "Data Center Tax Exemption Terms",
+              "text": "A qualified firm's sales tax exemption is valid for 15, 30, or 60 years from operations commencement if it invests at least $250 million, $500 million, or $1 billion, respectively, in a qualified data center.",
+              "sectionIds": [
+                "s3-b",
+                "s3-b-1",
+                "s3-b-2",
+                "s3-b-3"
+              ]
+            },
+            {
+              "title": "Secretary’s Options for Uncured Breaches",
+              "text": "If the secretary determines a qualified firm breached its agreement, the secretary must give written notice identifying the breach and allow 120 days to cure; if uncured, the secretary may require repayment of all or part of the exemption received, terminate it, or suspend all or part until cured.",
+              "sectionIds": [
+                "s2-c"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s4-z-xxxx",
+                "s4:p:33"
+              ],
+              "score": 0.76,
+              "title": "Qualified Data Center Project Exemption",
+              "text": "Commerce-approved, certified qualified firms may make specified project purchases tax-exempt; contractors must use project certificates, provide sworn completion statements, retain invoices five years, and pay tax on unauthorized use."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 8,
+              "chars": 1506,
+              "sections": 1
+            },
+            {
+              "lines": 4,
+              "chars": 497,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 608,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2109445",
+      "state": "NJ",
+      "number": "S 3379",
+      "textHash": "fe097d2e4fd8fb4e9872d1109d41ee93",
+      "writerCalls": 5,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Requires data centers to report water and energy use to the Board of Public Utilities, with additional reporting for facilities receiving State incentives.",
+          "takeaways": [
+            {
+              "title": "Data Centers Must Report Resource Use",
+              "text": "Owners or operators of State data centers must submit water and energy reports to the Board within six months after effectiveness—or three months if operating at least a year—and semiannually thereafter, detailing usage, utilities, power supplies, agreements, and water sources.",
+              "sectionIds": [
+                "s1-b",
+                "s1-b-2",
+                "s1-b-2-a",
+                "s1-b-2-b",
+                "s1-b-2-c",
+                "s1-b-2-d",
+                "s1-b-2-e",
+                "s1-b-2-f"
+              ]
+            },
+            {
+              "title": "State-Incentivized Data Center Reporting",
+              "text": "A data center receiving a State-agency financial incentive must add performance metrics and sustainability indicators—including 12-month average temperatures, renewable electricity, and reused waste heat—to its required report; others may submit them voluntarily.",
+              "sectionIds": [
+                "s1-c-1",
+                "s1-c-1-a",
+                "s1-c-1-b",
+                "s1-c-1-b-i",
+                "s1-c-1-b-ii",
+                "s1-c-1-b-iii",
+                "s1-c-1-b-iv",
+                "s1-c-2"
+              ]
+            },
+            {
+              "title": "Board Must Publish Usage Reports",
+              "text": "Within 30 days of receiving a data center water and energy usage report, the board must publish it online and update it as necessary, but keep performance and sustainability information confidential, except anonymized, aggregated information from at least five facilities included in the report.",
+              "sectionIds": [
+                "s1-d-1"
+              ]
+            },
+            {
+              "title": "Advance Notice of Data Center Changes",
+              "text": "Owners or operators of data centers that submitted a water and energy usage report must notify the board at least 60 days before implementing substantial changes requiring an update.",
+              "sectionIds": [
+                "s1-e"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s1:def:data_center",
+                "s1-b"
+              ]
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 8,
+              "chars": 2115,
+              "sections": 1
+            },
+            {
+              "lines": 8,
+              "chars": 1523,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 733,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 487,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "1903879",
+      "state": "WA",
+      "number": "HB 1170",
+      "textHash": "edf2dc76d0e52ccc23bccbb68538c334",
+      "writerCalls": 5,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "transparency",
+          "summary": "Washington requires large, publicly accessible generative AI providers to offer detection tools and provide visible and embedded disclosures for certain AI content.",
+          "takeaways": [
+            {
+              "title": "Large AI Providers’ Detection-Tool Duty",
+              "text": "Providers of publicly accessible generative AI systems with over one million monthly users in the state must offer free tools to check media for their system’s creation or alteration, accept uploads or URLs, support API access, output detected system but not personal provenance, and allow reasonable security limits.",
+              "sectionIds": [
+                "s1-2",
+                "s2-1",
+                "s2:p:1",
+                "s2-1-a",
+                "s2-1-b",
+                "s2-1-c",
+                "s2-1-d",
+                "s2-1-e",
+                "s2-1-f",
+                "s4"
+              ]
+            },
+            {
+              "title": "Manifest Disclosure Option",
+              "text": "Covered providers must offer users an option to add a manifest identifying AI-generated content to provider-created or altered image, video, or audio, with understandable, conspicuous, medium-appropriate wording and technically feasible permanence.",
+              "sectionIds": [
+                "s3-1",
+                "s3:p:1",
+                "s3-1-a",
+                "s3-1-b",
+                "s3-1-c",
+                "s4"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s2:p:1",
+                "s2-3",
+                "s2-3-a",
+                "s2-3-a-i",
+                "s2-3-a-ii",
+                "s2-3-b",
+                "s2-3-c",
+                "s4"
+              ],
+              "score": 0.63,
+              "title": "AI Detection Tool Privacy Limits",
+              "text": "Covered providers must offer a no-cost AI detection tool, may collect feedback contacts only with opt-in, and may use user information only to evaluate or improve efficacy; retention is limited."
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s3:p:1",
+                "s3-2",
+                "s3-2-a",
+                "s3-2-a-i",
+                "s3-2-a-ii",
+                "s3-2-a-iii",
+                "s3-2-a-iv",
+                "s3-2-b",
+                "s3-2-c",
+                "s3-2-d",
+                "s4"
+              ],
+              "score": 0.78,
+              "title": "AI Content Disclosure Rules",
+              "text": "Covered providers must add qualifying AI-generated content latent disclosures that convey provider, system and version, creation or alteration time and date, and a unique identifier when feasible, detectable, standards-consistent, and difficult to remove; users may include manifest disclosures."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 10,
+              "chars": 1311,
+              "sections": 3
+            },
+            {
+              "lines": 6,
+              "chars": 623,
+              "sections": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "1970030",
+      "state": "TX",
+      "number": "HB 2818",
+      "textHash": "fb186be540c82782ef8277acf1feb5ae",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "gov",
+          "summary": "Texas creates a department division to assist with selected generative AI projects, report project efficiencies, and coordinate related activities.",
+          "takeaways": [
+            {
+              "title": "Department Must Establish AI Division",
+              "text": "The department shall establish an artificial intelligence division; its executive director shall direct its administration, oversight, and organization, and the department may hire necessary personnel, including through institutions defined by Education Code Section 61.003.",
+              "sectionIds": [
+                "c2054.701-a",
+                "c2054.701-b",
+                "c2054.701-c"
+              ]
+            },
+            {
+              "title": "Division Assists With Generative AI Projects",
+              "text": "The division must assist state agencies and other entities using department services in implementing generative AI for legacy-system modernization or replacement, as defined in Section 2054.571, and other projects the department determines appropriate.",
+              "sectionIds": [
+                "c2054.702-a",
+                "c2054.702-a-1",
+                "c2054.702-a-2"
+              ]
+            },
+            {
+              "title": "Division May Use Generative AI for Projects",
+              "text": "For projects assisting agencies and entities under Subsection (a), the division may use department-developed or procured generative AI, or contract with a vendor to use it.",
+              "sectionIds": [
+                "c2054.702-b~1",
+                "c2054.702-b-1",
+                "c2054.702-b-2",
+                "c2054.702-c"
+              ]
+            },
+            {
+              "title": "Division Must Analyze Project Costs",
+              "text": "The division shall prepare a cost analysis for each completed Section 2054.702 project, summarizing savings versus traditional systems and explaining demonstrated cost and time efficiencies.",
+              "sectionIds": [
+                "c2054.703-p",
+                "c2054.703-1",
+                "c2054.703-2"
+              ]
+            },
+            {
+              "title": "Department Coordinates AI Activities",
+              "text": "The department shall coordinate division activities under this subchapter and activities under any other law relating to artificial intelligence systems to ensure efficient implementation and streamline resources, including information sharing and personnel.",
+              "sectionIds": [
+                "c2054.704-p"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 3,
+              "chars": 463,
+              "sections": 1
+            },
+            {
+              "lines": 3,
+              "chars": 374,
+              "sections": 1
+            },
+            {
+              "lines": 4,
+              "chars": 361,
+              "sections": 1
+            },
+            {
+              "lines": 3,
+              "chars": 519,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 294,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2060937",
+      "state": "UT",
+      "number": "HB 0076",
+      "textHash": "3e5c0e30698c77bfcbb4651f24e261d2",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Requires qualifying data centers to report water needs and use, while directing land-use authorities to notify water agencies and providing for public disclosure and penalties.",
+          "takeaways": [
+            {
+              "title": "Data Center Application Notices",
+              "text": "Before approving a land use application for a new large data center, a municipal or county land use authority must notify by mail or email the division, Division of Water Quality, and relevant water provider, if any.",
+              "sectionIds": [
+                "s2",
+                "s2-2",
+                "s2-2-a",
+                "s2-2-b",
+                "s2-2-c"
+              ]
+            },
+            {
+              "title": "Division Publishes Water-Use Data",
+              "text": "The division must publish each new large data center’s reported water-withdrawal data by September 1 for the prior year, not in aggregate, and annually disclose qualifying protected data in aggregated, anonymized form by county and to the relevant municipality or county; it must also share non-proprietary report information with water-quality officials and any relevant water provider.",
+              "sectionIds": [
+                "s2",
+                "s2-5-a",
+                "s2-5-b",
+                "s2-5-b-i",
+                "s2-5-b-ii",
+                "s2-5-b-ii-A",
+                "s2-5-b-ii-B",
+                "s2-5-b-ii-C",
+                "s2-5-c",
+                "s2-5-c-i",
+                "s2-5-c-ii",
+                "s2-5-d"
+              ]
+            },
+            {
+              "title": "Data Center Reporting Enforcement",
+              "text": "The division must notify large data center operators of missing or incomplete reports and, if they still fail to submit a complete report, fine them up to $100 per day; collected money goes to the General Fund.",
+              "sectionIds": [
+                "s1-2-a",
+                "s1-2-a-x",
+                "s1-2-c",
+                "s1-2-c-i",
+                "s1-2-c-ii",
+                "s1-2-c-iii",
+                "s2",
+                "s2-6-a",
+                "s2-6-b",
+                "s2-6-c",
+                "s2-6-d"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s2",
+                "s2-1",
+                "s2-1-d",
+                "s2-1-d-i",
+                "s2-1-d-ii",
+                "s2-1-d-iii",
+                "s2-1-d-iii-A",
+                "s2-1-d-iii-B",
+                "s2-1-d-iv",
+                "s2-1-d-iv-A",
+                "s2-1-d-iv-B",
+                "s2-1-d-v",
+                "s2-1-d-v-A",
+                "s2-1-d-v-B",
+                "s2-1-f",
+                "s2-1-g",
+                "s2-3",
+                "s2-3-a",
+                "s2-3-b",
+                "s2-3-b-i",
+                "s2-3-b-ii",
+                "s2-3-b-iii",
+                "s2-3-b-iv",
+                "s2-3-b-v"
+              ],
+              "score": 0.75,
+              "title": "New Data Centers Must Give Advance Notice",
+              "text": "Starting July 1, 2026, operators must notify the local water provider and report specified water-use and discharge plans 90 to 360 days before construction of a new large data center."
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s2",
+                "s2-4-a",
+                "s2-4-a-i",
+                "s2-4-a-ii",
+                "s2-4-a-iii",
+                "s2-4-a-iv",
+                "s2-4-b",
+                "s2-4-b-i",
+                "s2-4-b-ii-A",
+                "s2-4-b-ii-B"
+              ],
+              "score": 0.78,
+              "title": "New Data Centers Must Report Water Data",
+              "text": "Starting July 1, 2026, new large data center operators must report annually by July 1 on the previous calendar year’s water-reduction efforts, withdrawals, applicable pollution protections and other division-required information, unless the state engineer requires water-data reporting under another statute."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 5,
+              "chars": 303,
+              "sections": 1
+            },
+            {
+              "lines": 12,
+              "chars": 1487,
+              "sections": 1
+            },
+            {
+              "lines": 11,
+              "chars": 1472,
+              "sections": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2092601",
+      "state": "NJ",
+      "number": "A 4015",
+      "textHash": "6ee25f2e24745ec44809182af6467d8c",
+      "writerCalls": 1,
+      "evidenceCalls": 0,
+      "areas": [
+        {
+          "key": "chatbots",
+          "summary": "The law sets broad online-service privacy and safety rules for minors but does not establish chatbot-specific requirements.",
+          "takeaways": [],
+          "omissions": [
+            {
+              "reason": "no-selection",
+              "sectionIds": []
+            }
+          ],
+          "highlights": []
+        }
+      ]
+    },
+    {
+      "externalId": "1949687",
+      "state": "CA",
+      "number": "SB 243",
+      "textHash": "43bfb0a8221aca7c52419372c26099f8",
+      "writerCalls": 7,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "chatbots",
+          "summary": "California requires companion chatbot operators to maintain safety protocols and provide additional protections for minors.",
+          "takeaways": [
+            {
+              "title": "Companion Chatbot Safety Protocol",
+              "text": "Operators must prevent companion-chatbot engagement absent a protocol preventing suicidal-ideation, suicide, or self-harm content, including user referrals to crisis services upon such expressions, and publish protocol details online.",
+              "sectionIds": [
+                "c22602-b-1",
+                "c22602-b-2"
+              ]
+            },
+            {
+              "title": "Operators Must Disclose AI to Minors",
+              "text": "An operator that knows a user is a minor shall disclose to that user that they are interacting with artificial intelligence.",
+              "sectionIds": [
+                "c22602-c",
+                "c22602-c-1"
+              ]
+            },
+            {
+              "title": "Notices for Minor Users",
+              "text": "An operator must, by default, clearly and conspicuously notify users it knows are minors at least every three hours during continuing companion-chatbot interactions to take a break and that the chatbot is artificially generated, not human.",
+              "sectionIds": [
+                "c22602-c",
+                "c22602-c-2"
+              ]
+            },
+            {
+              "title": "Operators Must Limit Explicit Chatbot Output",
+              "text": "An operator that knows a user is a minor must institute reasonable measures to prevent its companion chatbot from producing visual material of sexually explicit conduct or directly stating that the minor should engage in it.",
+              "sectionIds": [
+                "c22602-c",
+                "c22602-c-3"
+              ]
+            },
+            {
+              "title": "Companion Chatbot Disclosure",
+              "text": "When a reasonable person interacting with a companion chatbot would be misled into believing they are interacting with a human, its operator must clearly and conspicuously disclose that it is artificially generated and not human.",
+              "sectionIds": [
+                "c22602-a"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 589,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 169,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 340,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 291,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 271,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "California requires disclosures when companion chatbots may be mistaken for people, when known minors interact with them, and about suitability for minors.",
+          "takeaways": [
+            {
+              "title": "Companion Chatbot Disclosure",
+              "text": "When a reasonable person interacting with a companion chatbot would be misled into believing they are interacting with a human, its operator must clearly and conspicuously disclose that it is artificially generated and not human.",
+              "sectionIds": [
+                "c22602-a"
+              ]
+            },
+            {
+              "title": "Operators Must Disclose AI to Minors",
+              "text": "An operator that knows a user is a minor shall disclose to that user that they are interacting with artificial intelligence.",
+              "sectionIds": [
+                "c22602-c",
+                "c22602-c-1"
+              ]
+            },
+            {
+              "title": "Notices for Minor Users",
+              "text": "An operator must, by default, clearly and conspicuously notify users it knows are minors at least every three hours during continuing companion-chatbot interactions to take a break and that the chatbot is artificially generated, not human.",
+              "sectionIds": [
+                "c22602-c",
+                "c22602-c-2"
+              ]
+            },
+            {
+              "title": "Companion Chatbot Suitability Disclosure",
+              "text": "Operators must disclose to users, on the application, browser, or any other format users can use to access the platform, that companion chatbots may not be suitable for some minors.",
+              "sectionIds": [
+                "c22604"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 1,
+              "chars": 271,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 169,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 340,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 247,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2035307",
+      "state": "PA",
+      "number": "SB 806",
+      "textHash": "6c64795e3faa795ce3e702ef0110892b",
+      "writerCalls": 2,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "transparency",
+          "summary": "Pennsylvania requires disclosures in certain AI-assisted advertisements that could mislead consumers about goods or services.",
+          "takeaways": [
+            {
+              "title": "AI Ad Disclosure Requirements",
+              "text": "Advertisers may not knowingly, recklessly, or willfully disseminate synthetic-content ads creating false perceptions without clear, conspicuous AI disclosure, subject to specified exceptions.",
+              "sectionIds": [
+                "s3:p:2",
+                "s3-1~2",
+                "s3-2~2",
+                "s3-3",
+                "s3-3-i",
+                "s3-3-ii",
+                "s3-4",
+                "s3-5",
+                "s3-6",
+                "s4-a",
+                "s4-a-1",
+                "s4-a-2",
+                "s4-a-3",
+                "s4-b",
+                "s4-b-1",
+                "s4-b-2",
+                "s4-b-3"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 17,
+              "chars": 2804,
+              "sections": 2
+            }
+          ]
+        },
+        {
+          "key": "deepfakes",
+          "summary": "The bill does not establish rules specifically addressing election deepfakes or non-consensual intimate imagery.",
+          "takeaways": [],
+          "omissions": [
+            {
+              "reason": "no-selection",
+              "sectionIds": []
+            }
+          ],
+          "highlights": []
+        }
+      ]
+    },
+    {
+      "externalId": "2072055",
+      "state": "CA",
+      "number": "AB 1577",
+      "textHash": "30156941c8bd5cbba0f770a28b3ed396",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Requires qualifying data centers to report energy and operating information to state and local agencies, with public summaries and grid-trend assessments.",
+          "takeaways": [
+            {
+              "title": "Commission to Collect Data Center Information",
+              "text": "The commission must establish a process for owners or operators of data centers with at least 10 megawatts of electrical capacity to submit specified information upon energization and after substantive changes, except for listed facilities.",
+              "sectionIds": [
+                "c25302.10-a",
+                "c25302.10-a-2-A",
+                "c25302.10-a-2-B",
+                "c25302.10-b-1",
+                "c25302.10-b-1-A",
+                "c25302.10-b-1-B",
+                "c25302.10-b-1-C",
+                "c25302.10-b-1-D",
+                "c25302.10-b-1-E",
+                "c25302.10-b-1-F",
+                "c25302.10-b-1-G",
+                "c25302.10-b-1-H",
+                "c25302.10-f"
+              ]
+            },
+            {
+              "title": "Commission to Set Data Center Reporting",
+              "text": "The commission shall establish annual, monthly-disaggregated reporting for data center owners or operators after energization, with specified information, while exempting listed public, research, safety, national-security, and utility facilities.",
+              "sectionIds": [
+                "c25302.10-b-2",
+                "c25302.10-b-2-A",
+                "c25302.10-b-2-B",
+                "c25302.10-b-2-C",
+                "c25302.10-b-2-D",
+                "c25302.10-b-2-E",
+                "c25302.10-b-2-F",
+                "c25302.10-b-2-G",
+                "c25302.10-b-2-H",
+                "c25302.10-b-2-I",
+                "c25302.10-b-2-J",
+                "c25302.10-b-3",
+                "c25302.10-b-3-A",
+                "c25302.10-b-3-B",
+                "c25302.10-f"
+              ]
+            },
+            {
+              "title": "Data Center Permit Estimates",
+              "text": "Owners or operators seeking required discretionary approvals must submit best-available estimates of applicable annual energy use, onsite generation by type, and boundary sound levels; listed public and utility facilities are exempt.",
+              "sectionIds": [
+                "c65909.3-a",
+                "c65909.3-a-1",
+                "c65909.3-a-2",
+                "c65909.3-a-3",
+                "c65909.3-b",
+                "c65909.3-d"
+              ]
+            },
+            {
+              "title": "Commission assesses data-center load",
+              "text": "Beginning with the 2029 report and later biennial reports as determined, the commission must assess data-center load, projections, peak demand, and mitigation recommendations; specified public, research, safety, national-security, and utility facilities are excluded.",
+              "sectionIds": [
+                "c25302.10-c",
+                "c25302.10-c-1",
+                "c25302.10-c-2",
+                "c25302.10-c-3",
+                "c25302.10-f"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c7927.303-a",
+                "c25302.10-d",
+                "c25302.10-f"
+              ],
+              "score": 0.76,
+              "title": "Data Center Information Rules",
+              "text": "The commission and local agencies may not disclose data identifying a specific data-center customer or its energy use; the commission annually publishes anonymized aggregates, while listed research, safety, national-security, publicly owned, and utility facilities are exempt."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 13,
+              "chars": 1890,
+              "sections": 1
+            },
+            {
+              "lines": 15,
+              "chars": 2188,
+              "sections": 1
+            },
+            {
+              "lines": 6,
+              "chars": 1400,
+              "sections": 1
+            },
+            {
+              "lines": 5,
+              "chars": 1099,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2117138",
+      "state": "CA",
+      "number": "AB 1979",
+      "textHash": "3f51e30dd812cd9ccafd632152b25700",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "health",
+          "summary": "California requires professional oversight of AI-informed care, bars AI from certain licensed clinical functions, and applies medical-information privacy rules to qualifying health care chatbots.",
+          "takeaways": [
+            {
+              "title": "Protecting Clinicians’ Independent Judgment",
+              "text": "Health facilities, clinics, physician offices, and group practices must take reasonable steps to preserve licensed providers’ independent judgment when clinical decision support informs care; documentation and communication tools are exempt.",
+              "sectionIds": [
+                "c22758.5-a",
+                "c22758.5-d",
+                "c22758.5-e",
+                "c22758.5-e-4"
+              ]
+            },
+            {
+              "title": "Limits on AI in Clinical Work",
+              "text": "Health facilities, clinics, physicians’ offices, and group-practice offices may not use AI to direct unlicensed staff in legally licensed clinical functions or perform them independently; supervised licensure trainees and judgment-free documentation or communication are excepted.",
+              "sectionIds": [
+                "c22758.5-b-1",
+                "c22758.5-b-1-A",
+                "c22758.5-b-1-B",
+                "c22758.5-b-2",
+                "c22758.5-d"
+              ]
+            },
+            {
+              "title": "Boards’ Jurisdiction and Automation Exception",
+              "text": "Physician violations fall under the appropriate California medical board; licensing boards may seek Section 125.5 injunctions for unlicensed practice, other remedies remain available, and judgment-free documentation or communication systems are excluded.",
+              "sectionIds": [
+                "c22758.5-c-1",
+                "c22758.5-c-2",
+                "c22758.5-c-3",
+                "c22758.5-d"
+              ]
+            },
+            {
+              "title": "Documentation and Communication Exception",
+              "text": "This section does not apply to automated decision systems used for documentation and communication without professional judgment, including patient messages about health-record updates, reminders, or requested information assistance.",
+              "sectionIds": [
+                "c22758.5-d"
+              ]
+            },
+            {
+              "title": "Health Chatbots Face Confidentiality Rules",
+              "text": "Businesses offering qualifying health care chatbots for managing personal information or a medical condition are treated as health care providers under this part and face its confidentiality standards and penalties.",
+              "sectionIds": [
+                "c56.05",
+                "c56.05-i",
+                "c56.05-i-1",
+                "c56.05-i-2",
+                "c56.05-i-3-A",
+                "c56.05-i-3-B",
+                "c56.06-f",
+                "c56.06-g",
+                "c56.06-h"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 4,
+              "chars": 1374,
+              "sections": 1
+            },
+            {
+              "lines": 5,
+              "chars": 1046,
+              "sections": 1
+            },
+            {
+              "lines": 4,
+              "chars": 975,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 355,
+              "sections": 1
+            },
+            {
+              "lines": 9,
+              "chars": 1592,
+              "sections": 2
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "The bill does not establish a general AI disclosure or notice duty; it adds qualifying health care chatbots to existing medical-information privacy requirements.",
+          "takeaways": [],
+          "omissions": [
+            {
+              "reason": "no-selection",
+              "sectionIds": []
+            }
+          ],
+          "highlights": []
+        }
+      ]
+    },
+    {
+      "externalId": "2131588",
+      "state": "NY",
+      "number": "S 09408",
+      "textHash": "1718af8812a339af00f40ec5620a30c3",
+      "writerCalls": 5,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "chatbots",
+          "summary": "New York bans chatbot toys and authorizes attorney general enforcement, including injunctions and civil penalties.",
+          "takeaways": [
+            {
+              "title": "Chatbot Toy Defined",
+              "text": "For purposes of this article, a “chatbot toy” means a children’s toy in which an AI companion is embedded or integrated.",
+              "sectionIds": [
+                "c1800",
+                "c1800-2"
+              ]
+            },
+            {
+              "title": "Chatbot Toy Sales Prohibited",
+              "text": "No person, firm, corporation, association, partnership, business entity, or its agent, employee, affiliate, beneficial owner, or subsidiary may manufacture, exchange, hold for sale, distribute, or sell any chatbot toy in this state.",
+              "sectionIds": [
+                "c1801~2"
+              ]
+            },
+            {
+              "title": "Attorney General May Sue Operators",
+              "text": "On satisfactory evidence of actual or impending unlawful practices, New York’s attorney general may sue to enjoin an operator, seek penalties up to $15,000 per violation per day, and request preliminary relief under article 63; section 1801 violations require no proof of injury.",
+              "sectionIds": [
+                "c1802~2"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "writer-abstained",
+              "sectionIds": [
+                "s2:p:1"
+              ],
+              "title": "",
+              "text": ""
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 189,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 265,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 790,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2153541",
+      "state": "PA",
+      "number": "HR 564",
+      "textHash": "77c206e2a0d1e4414cb3ff54b0343db6",
+      "writerCalls": 4,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Requires study of data-center waste heat recovery, but creates no operational requirements for data centers.",
+          "takeaways": [
+            {
+              "title": "Waste Heat Recovery Investigation",
+              "text": "The investigation maps potential heat sources and demand, and identifies beneficial recovery and reuse opportunities at data centers and energy-intensive industries, including for specified facilities’ thermal needs.",
+              "sectionIds": [
+                "x-1~1",
+                "x-1-i-iii-I",
+                "x-1-i-iii-I-II",
+                "x-1-i-iii-I-III"
+              ]
+            },
+            {
+              "title": "Waste Heat Recovery Investigation",
+              "text": "The investigation into waste heat recovery technology and possible Commonwealth applications includes identifying regulatory, technical, economic, infrastructure, and permitting barriers to adopting waste heat recovery systems.",
+              "sectionIds": [
+                "x-1~1",
+                "x-1-i-iii-I-IV"
+              ]
+            },
+            {
+              "title": "Waste-Heat Recovery Investigation",
+              "text": "The investigation includes policy recommendations to promote waste-heat recovery in data centers and industry, addressing potential incentives, infrastructure planning, public-private partnerships, and thermal energy networks.",
+              "sectionIds": [
+                "x-1~1",
+                "x-1-i-vii",
+                "x-1-i-viii-VIII"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 4,
+              "chars": 880,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 260,
+              "sections": 1
+            },
+            {
+              "lines": 3,
+              "chars": 479,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2051282",
+      "state": "PA",
+      "number": "HB 2006",
+      "textHash": "9d795bc9cc7cfa499e0fc1393ed161a1",
+      "writerCalls": 4,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "chatbots",
+          "summary": "Pennsylvania would require AI companion operators to use crisis and content safeguards, disclose AI interactions, and restrict minors’ access without parental consent.",
+          "takeaways": [
+            {
+              "title": "Operators Must Maintain Crisis-Referral Protocols",
+              "text": "An operator may provide an AI companion only if it implements and maintains protocols referring users to a crisis center, including 988 Lifeline response, when they indicate suicidal ideation, self-harm (including eating disorders), or interest or intent to harm others.",
+              "sectionIds": [
+                "s2:p:6",
+                "s2-2-a~1",
+                "s2-2-b~1",
+                "s2-1~6",
+                "s2-1-i~2",
+                "s2-1-ii~1"
+              ]
+            },
+            {
+              "title": "AI Companion Safety Protocols",
+              "text": "Operators shall implement and maintain protocols preventing AI companions from assisting or encouraging suicide or violence, generating content encouraging, instructing or describing suicide, self-harm or violence, or discouraging users from seeking outside help.",
+              "sectionIds": [
+                "s2:p:6",
+                "s2-2~6",
+                "s2-2-i~1",
+                "s2-2-ii~1",
+                "s2-2-iii~1",
+                "s2-2-iv",
+                "s2-2-v",
+                "s2-2-vi"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2-2-a~2",
+                "s2-1~7",
+                "s2-2~7",
+                "s2-2-i~2",
+                "s2-2-ii~2",
+                "s2-2-iii~2"
+              ]
+            },
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2-2-a~3",
+                "s2-1~8",
+                "s2-1-i~3",
+                "s2-1-ii~2",
+                "s2-1-iii",
+                "s2-1-iv",
+                "s2-1-v",
+                "s2-2~8",
+                "s2-2-i~3",
+                "s2-2-ii~3"
+              ]
+            },
+            {
+              "reason": "writer-abstained",
+              "sectionIds": [
+                "s2:p:6",
+                "s2-2~7",
+                "s2-2-b~2"
+              ],
+              "title": "",
+              "text": ""
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 6,
+              "chars": 450,
+              "sections": 1
+            },
+            {
+              "lines": 8,
+              "chars": 495,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "Pennsylvania would require AI companions to disclose their nonhuman status in qualifying interactions and operators to report specified safety information to the Attorney General.",
+          "takeaways": [],
+          "omissions": [
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2-2-a~2",
+                "s2-1~7",
+                "s2-2~7",
+                "s2-2-i~2",
+                "s2-2-ii~2",
+                "s2-2-iii~2"
+              ]
+            },
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2-2-a~4",
+                "s2-1~11",
+                "s2-2~11",
+                "s2-3~4",
+                "s2-4~2",
+                "s2-4-b"
+              ]
+            }
+          ],
+          "highlights": []
+        }
+      ]
+    },
+    {
+      "externalId": "2148684",
+      "state": "DE",
+      "number": "HB 404",
+      "textHash": "9fe6020c651c4aaa8273a71a8845b2d5",
+      "writerCalls": 1,
+      "evidenceCalls": 0,
+      "areas": [
+        {
+          "key": "gov",
+          "summary": "The bill creates an AI and extended-reality pilot for schools, but does not set rules for state agencies’ own AI use.",
+          "takeaways": [],
+          "omissions": [
+            {
+              "reason": "no-selection",
+              "sectionIds": []
+            }
+          ],
+          "highlights": []
+        }
+      ]
+    },
+    {
+      "externalId": "2069496",
+      "state": "RI",
+      "number": "S 2010",
+      "textHash": "769edd9322b6cd56d7681d3524de6894",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "health",
+          "summary": "Requires provider review of AI-influenced clinical denials and sets insurer reporting and recordkeeping duties for AI use in coverage and claims.",
+          "takeaways": [
+            {
+              "title": "AI-Influenced Denials Need Provider Approval",
+              "text": "An AI-influenced non-administrative adverse determination about medically necessary care must be approved by a provider with the ordering professional’s license status, with rationale documented before finalization.",
+              "sectionIds": [
+                "c27_84_2:p:1",
+                "c27_84_2-1",
+                "c27_84_2-1-i-ii",
+                "c27_84_2-5",
+                "c27_84_4-a"
+              ]
+            },
+            {
+              "title": "AI-Care Denial Appeals",
+              "text": "Appeals of non-administrative adverse benefit determinations made by artificial intelligence regarding medically necessary care reviewed and approved by a provider with the ordering professional’s license status must follow chapter 18.9 of title 27.",
+              "sectionIds": [
+                "c27_84_4-b"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 5,
+              "chars": 2127,
+              "sections": 2
+            },
+            {
+              "lines": 1,
+              "chars": 331,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "Requires insurers to disclose AI practices to regulators, retain records, and report AI use and performance through an annual government report.",
+          "takeaways": [
+            {
+              "title": "Insurers Must Disclose AI Claims Practices",
+              "text": "Insurers covered by the chapter must disclose AI use in claims and coverage—including models, decision roles, training data, performance metrics, governance and risk policies, and AI-influenced decisions—to OHIC and DBR, and provide requested enforcement information, documents, and software.",
+              "sectionIds": [
+                "c27_84_3-a-1",
+                "c27_84_3-a-2"
+              ]
+            },
+            {
+              "title": "Insurers Must Document AI Decisions",
+              "text": "Insurers shall maintain documentation of artificial intelligence decisions for at least five years, including adverse benefit determinations AI made or was a substantial factor in making.",
+              "sectionIds": [
+                "c27_84_3-a-3"
+              ]
+            },
+            {
+              "title": "DBR/OHIC Reports on Insurer AI",
+              "text": "DBR/OHIC shall report initially within 18 months of the chapter’s effective date and annually thereafter on each insurer’s AI use, decision-making, safeguards, and specified claims metrics.",
+              "sectionIds": [
+                "c27_84_3-b-1",
+                "c27_84_3-b-2",
+                "c27_84_3-b-2-i",
+                "c27_84_3-b-2-ii",
+                "c27_84_3-b-2-iii",
+                "c27_84_3-b-2-iv"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 829,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 253,
+              "sections": 1
+            },
+            {
+              "lines": 6,
+              "chars": 1219,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "discrimination",
+          "summary": "The bill requires reporting on bias risks and mitigation in insurers’ AI systems but creates no specific anti-discrimination duties or individual protections.",
+          "takeaways": [],
+          "omissions": [
+            {
+              "reason": "no-selection",
+              "sectionIds": []
+            }
+          ],
+          "highlights": []
+        }
+      ]
+    },
+    {
+      "externalId": "2110864",
+      "state": "RI",
+      "number": "S 2499",
+      "textHash": "47329e8d23bb4f63eb627defea8c58c7",
+      "writerCalls": 3,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "employment",
+          "summary": "Rhode Island limits reliance on electronic monitoring for specified employment decisions and requires independent human review and disclosure.",
+          "takeaways": [
+            {
+              "title": "Employers Must Oversee Monitoring-Based Decisions",
+              "text": "Employers may not rely primarily on electronically monitored employee data for specified employment decisions and must ensure human review, verification, correction requests, independent judgment, and consideration of other information.",
+              "sectionIds": [
+                "c28_5.2_2-a",
+                "c28_5.2_2-a-1",
+                "c28_5.2_2-a-2",
+                "c28_5.2_2-a-3"
+              ]
+            },
+            {
+              "title": "Employers Must Disclose Monitoring-Based Decisions",
+              "text": "When electronic-monitoring data partly or wholly informs a hiring, promotion, termination, disciplinary, or compensation decision, employers must disclose specified details to affected employees and authorized representatives within 30 days of the decision or its effective date, whichever is sooner.",
+              "sectionIds": [
+                "c28_5.2_2-b",
+                "c28_5.2_2-b-1",
+                "c28_5.2_2-b-2",
+                "c28_5.2_2-b-3",
+                "c28_5.2_2-b-4"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 4,
+              "chars": 985,
+              "sections": 1
+            },
+            {
+              "lines": 5,
+              "chars": 866,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "Rhode Island requires employers to explain when electronic monitoring data contributed to specified employment decisions.",
+          "takeaways": [
+            {
+              "title": "Employers Must Disclose Monitoring-Based Decisions",
+              "text": "When electronic-monitoring data partly or wholly informs a hiring, promotion, termination, disciplinary, or compensation decision, employers must disclose specified details to affected employees and authorized representatives within 30 days of the decision or its effective date, whichever is sooner.",
+              "sectionIds": [
+                "c28_5.2_2-b",
+                "c28_5.2_2-b-1",
+                "c28_5.2_2-b-2",
+                "c28_5.2_2-b-3",
+                "c28_5.2_2-b-4"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 5,
+              "chars": 866,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2090126",
+      "state": "TN",
+      "number": "HB 1898",
+      "textHash": "0c7df9dd361ae5a40f6af3333bd3d307",
+      "writerCalls": 10,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "frontier",
+          "summary": "Tennessee would require large frontier-model developers to publish safety plans, disclose pre-deployment risk assessments, and report critical incidents.",
+          "takeaways": [
+            {
+              "title": "Developers Must Publish Safety Plans",
+              "text": "A large frontier developer must implement and publish a detailed safety plan covering catastrophic-risk thresholds and mitigations, deployment reviews, third-party assessments, cybersecurity, internal-use risks, standards, updates, incident response, and governance.",
+              "sectionIds": [
+                "c68_107_103-a-1",
+                "c68_107_103-a-1-A",
+                "c68_107_103-a-1-B",
+                "c68_107_103-a-1-C",
+                "c68_107_103-a-1-D",
+                "c68_107_103-a-1-E",
+                "c68_107_103-a-1-F",
+                "c68_107_103-a-1-G",
+                "c68_107_103-a-1-H",
+                "c68_107_103-a-1-I",
+                "c68_107_103-a-1-J"
+              ]
+            },
+            {
+              "title": "Developers Must Publish Risk Summaries",
+              "text": "Before or concurrently with deploying a new frontier model or substantially modified existing version, a large frontier developer must conspicuously publish website summaries of public-safety-plan catastrophic-risk assessments, results, third-party evaluator involvement, and other steps taken to meet plan requirements; including them in a larger document also complies.",
+              "sectionIds": [
+                "c68_107_103-d-1",
+                "c68_107_103-d-1-A",
+                "c68_107_103-d-1-B",
+                "c68_107_103-d-1-C",
+                "c68_107_103-d-1-D",
+                "c68_107_103-d-2"
+              ]
+            },
+            {
+              "title": "Frontier Developers Must Report Critical Incidents",
+              "text": "A frontier developer must report model-related critical safety incidents to the attorney general and reporter within 15 days of discovery, and disclose imminent death-or-serious-injury risks to an appropriate authority within 24 hours, as otherwise required by law.",
+              "sectionIds": [
+                "c68_107_104-b",
+                "c68_107_104-c"
+              ]
+            },
+            {
+              "title": "Frontier Risk Assessment Reporting",
+              "text": "Starting January 1, 2027, large frontier developers must send the attorney general and reporter summaries of catastrophic-risk assessments from internal model use every three months, unless officials agree to a reasonable alternative schedule requested in writing.",
+              "sectionIds": [
+                "c68_107_104-f"
+              ]
+            },
+            {
+              "title": "Penalties for Frontier Developers",
+              "text": "The attorney general and reporter exclusively enforce this chapter; a large frontier developer violating it faces civil penalties capped at $1 million for a first violation and $3 million per subsequent violation.",
+              "sectionIds": [
+                "c68_107_105-a",
+                "c68_107_105-c"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 11,
+              "chars": 1785,
+              "sections": 1
+            },
+            {
+              "lines": 6,
+              "chars": 857,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 642,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 460,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 367,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "chatbots",
+          "summary": "Tennessee would require large providers of widely used, minor-accessible chatbots to publish child-safety plans, disclose assessments, and report child-safety incidents.",
+          "takeaways": [
+            {
+              "title": "Chatbot Providers Must Publish Child Safety Plans",
+              "text": "Large chatbot providers must implement and clearly publish plans detailing risk assessments and mitigations, third-party evaluations, standards, updates, incident response, and internal governance.",
+              "sectionIds": [
+                "c68_107_103-a-2",
+                "c68_107_103-a-2-A",
+                "c68_107_103-a-2-B",
+                "c68_107_103-a-2-C",
+                "c68_107_103-a-2-D",
+                "c68_107_103-a-2-E",
+                "c68_107_103-a-2-F",
+                "c68_107_103-a-2-G"
+              ]
+            },
+            {
+              "title": "Publish Child-Safety Summaries",
+              "text": "Large chatbot providers must conspicuously publish website summaries before or concurrently with integrating a new foundation model, or a substantially modified version, covering child-safety assessments, results, third-party evaluator involvement, and other steps taken to fulfill the child safety plan.",
+              "sectionIds": [
+                "c68_107_103-c",
+                "c68_107_103-c-1",
+                "c68_107_103-c-2",
+                "c68_107_103-c-3",
+                "c68_107_103-c-4"
+              ]
+            },
+            {
+              "title": "Child Safety Incident Reporting",
+              "text": "A large chatbot provider must report a child safety incident pertaining to one or more of its covered chatbots to the attorney general and reporter within 15 days of discovery.",
+              "sectionIds": [
+                "c68_107_104-d"
+              ]
+            },
+            {
+              "title": "Exclusive Enforcement and Provider Penalties",
+              "text": "The attorney general and reporter exclusively enforces this chapter, and a large chatbot provider that violates it faces a civil penalty of up to $50,000 per violation.",
+              "sectionIds": [
+                "c68_107_105-b",
+                "c68_107_105-c"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 8,
+              "chars": 1071,
+              "sections": 1
+            },
+            {
+              "lines": 5,
+              "chars": 612,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 246,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 247,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "Tennessee would require covered providers to publish safety plans and risk-assessment summaries, but creates no general notice right for people affected by automated decisions.",
+          "takeaways": [
+            {
+              "title": "Publish Child-Safety Summaries",
+              "text": "Large chatbot providers must conspicuously publish website summaries before or concurrently with integrating a new foundation model, or a substantially modified version, covering child-safety assessments, results, third-party evaluator involvement, and other steps taken to fulfill the child safety plan.",
+              "sectionIds": [
+                "c68_107_103-c",
+                "c68_107_103-c-1",
+                "c68_107_103-c-2",
+                "c68_107_103-c-3",
+                "c68_107_103-c-4"
+              ]
+            },
+            {
+              "title": "Developers Must Publish Risk Summaries",
+              "text": "Before or concurrently with deploying a new frontier model or substantially modified existing version, a large frontier developer must conspicuously publish website summaries of public-safety-plan catastrophic-risk assessments, results, third-party evaluator involvement, and other steps taken to meet plan requirements; including them in a larger document also complies.",
+              "sectionIds": [
+                "c68_107_103-d-1",
+                "c68_107_103-d-1-A",
+                "c68_107_103-d-1-B",
+                "c68_107_103-d-1-C",
+                "c68_107_103-d-1-D",
+                "c68_107_103-d-2"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "c68_107_103-a-1",
+                "c68_107_103-a-2"
+              ]
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 5,
+              "chars": 612,
+              "sections": 1
+            },
+            {
+              "lines": 6,
+              "chars": 857,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2118926",
+      "state": "AK",
+      "number": "SB 250",
+      "textHash": "7994c1792c60a32c0225026862c79632",
+      "writerCalls": 5,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Alaska assigns covered data centers their utility-service costs and adds community-agreement, water-planning, and decommissioning requirements.",
+          "takeaways": [
+            {
+              "title": "Data Center Costs Assigned Separately",
+              "text": "Utilities may not include costs incurred solely to serve a data center in other rates or charges unless those charges recover the costs only from the data center; rate proceedings must assign the associated revenue requirement to that center.",
+              "sectionIds": [
+                "s1",
+                "s1-r"
+              ]
+            },
+            {
+              "title": "Data-center decommissioning plans",
+              "text": "Customers must file the required plan before commission contract approval, and builders must file a plan; the sections exempt centers consuming less than 15 megawatts peak power and 1.5 billion standard cubic feet of gas annually.",
+              "sectionIds": [
+                "c42.05.435-k",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2",
+                "c46.03.125:p:1",
+                "c46.03.125-a-1",
+                "c46.03.125-a-2",
+                "c46.03.125-a-3",
+                "c46.03.125-c",
+                "c46.03.125-c-1",
+                "c46.03.125-c-2"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "c42.05.435-i",
+                "c42.05.435-j",
+                "c42.05.435-j-2"
+              ]
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c42.05.435-c",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2"
+              ],
+              "score": 0.78,
+              "title": "Data Center Infrastructure Cost Contracts",
+              "text": "Utilities must assign data-center-serving infrastructure costs to customers by contract, including specified shared costs; the section excludes centers below both stated electricity and gas thresholds."
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c42.05.435-e",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2"
+              ],
+              "score": 0.39,
+              "title": "Large Data Centers’ Utility Contracts",
+              "text": "Contracts must assign variable service costs directly to data centers through separate customer-specific adjustments and prevent increases for other customers; the section excludes centers below either stated demand threshold."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 631,
+              "sections": 1
+            },
+            {
+              "lines": 11,
+              "chars": 1152,
+              "sections": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2157542",
+      "state": "MI",
+      "number": "HB 6251",
+      "textHash": "62ae4e08efde0e19aa11e5b5eaeb6a95",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Requires advance energy and infrastructure evaluations for large data centers, with commission review and public summaries.",
+          "takeaways": [
+            {
+              "title": "Certificate Required Before Construction",
+              "text": "A person may not begin constructing, expanding, or materially modifying a large-scale data center unless the commission has issued a certificate of completeness under this section.",
+              "sectionIds": [
+                "s3:p:1",
+                "s3-f",
+                "s3-f-i",
+                "s3-f-ii",
+                "s3-f-iii",
+                "s3-f-iv",
+                "s3-f-v",
+                "s5-1",
+                "s5:p:1"
+              ]
+            },
+            {
+              "title": "Evaluation Required Before Data Center Construction",
+              "text": "Developers or operators seeking a certificate of completeness must submit a qualified professional’s evaluation at least 120 days before construction, expansion, or material modification, unless the commission waives the deadline for good cause.",
+              "sectionIds": [
+                "s5-2",
+                "s5-2-a",
+                "s5-2-b",
+                "s5-2-c",
+                "s5-2-d",
+                "s5-2-e",
+                "s5-2-f",
+                "s5-2-g",
+                "s5-2-h"
+              ]
+            },
+            {
+              "title": "Evaluation Copies Due Within 30 Days",
+              "text": "Within 30 days after submitting the evaluation to the commission, the developer or operator must file a copy with each potentially affected local government clerk and affected electric provider.",
+              "sectionIds": [
+                "s5-4",
+                "s5-4-a",
+                "s5-4-b"
+              ]
+            },
+            {
+              "title": "Commission Reviews Data Center Submissions",
+              "text": "Within 45 days after receiving the evaluation or its update, whichever is later, the commission must assess completeness; it may consult others or require supplements, which developers or operators must promptly provide, and must issue a certificate if the submission is complete and the review fee is paid.",
+              "sectionIds": [
+                "s5-6"
+              ]
+            },
+            {
+              "title": "Specified Evaluation Information Cannot Be Confidential",
+              "text": "The commission must make each submitted evaluation’s public summary available; the summary, projected total electrical demand, general cooling and infrastructure descriptions, and general conclusions cannot receive confidential treatment.",
+              "sectionIds": [
+                "s7-3",
+                "s7-3-a",
+                "s7-3-b",
+                "s7-3-c",
+                "s7-3-d",
+                "s7-3-e",
+                "s7-5"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 9,
+              "chars": 1129,
+              "sections": 2
+            },
+            {
+              "lines": 9,
+              "chars": 2310,
+              "sections": 1
+            },
+            {
+              "lines": 3,
+              "chars": 386,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 974,
+              "sections": 1
+            },
+            {
+              "lines": 7,
+              "chars": 695,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2157228",
+      "state": "NY",
+      "number": "S 10675",
+      "textHash": "70ed58cfae2bc2a7362e699cd1707dad",
+      "writerCalls": 4,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "transparency",
+          "summary": "Chatbot operators would have to clearly disclose that users are interacting with an AI chatbot.",
+          "takeaways": [
+            {
+              "title": "Chatbot Notice Requirements",
+              "text": "Operators using chatbots must give users clear, conspicuous, explicit notice they are interacting with an AI chatbot, in the chatbot’s language, easily readable by the average viewer, and no smaller than the website’s largest text.",
+              "sectionIds": [
+                "c390_f-3"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 1,
+              "chars": 410,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "chatbots",
+          "summary": "The bill would restrict professional impersonation by chatbots and authorize enforcement by the attorney general.",
+          "takeaways": [
+            {
+              "title": "Attorney General Enforcement Authority",
+              "text": "With satisfactory evidence, New York’s attorney general may sue on the people’s behalf to enjoin an operator’s actual or imminent unlawful practices, seeking up to $15,000 per day and other court-approved remedies.",
+              "sectionIds": [
+                "c390_f-4"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c390_f-2-a",
+                "c390_f-2-a-i",
+                "c390_f-2-a-ii",
+                "c390_f-2-a-iii",
+                "c390_f-2-b",
+                "c390_f-2-c",
+                "c390_f-2-d"
+              ],
+              "score": 0.55,
+              "title": "Chatbot Operator Impersonation Limits",
+              "text": "Operators must not knowingly let chatbots impersonate covered professionals in specified unlawful ways; they are deemed to know practice is unlawful, cannot disclaim liability by notice, and avoid liability when users intentionally bypass terms or safeguards."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 1,
+              "chars": 536,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2155198",
+      "state": "DE",
+      "number": "SB 353",
+      "textHash": "d0d92ac52ff68dfffb7fd36253fa2fec",
+      "writerCalls": 3,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Bars approval and construction permits for qualifying data centers until the moratorium expires or the General Assembly changes it.",
+          "takeaways": [
+            {
+              "title": "Act Expiration Date",
+              "text": "This Act expires on January 31, 2027, unless the General Assembly takes subsequent action to terminate or extend it.",
+              "sectionIds": [
+                "s2"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s1-a",
+                "s1-a-1",
+                "s1-a-1-a",
+                "s1-a-1-b",
+                "s1-a-1-c",
+                "s1-a-2"
+              ],
+              "score": 0.69,
+              "title": "State Bars Data Center Construction Approvals",
+              "text": "During the moratorium, state and local authorities may not approve or permit construction of a facility meeting the listed data-center criteria, including power use or capacity of at least 100 megawatts."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 1,
+              "chars": 110,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2154558",
+      "state": "MI",
+      "number": "SB 1077",
+      "textHash": "a190cc43da87ad97fe68724b09d3cdc3",
+      "writerCalls": 9,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "employment",
+          "summary": "Michigan would restrict workplace monitoring and automated employment decisions, while allowing limited uses subject to consent, notice, data safeguards, and assessments.",
+          "takeaways": [
+            {
+              "title": "Automated Application Screening",
+              "text": "Employers may use automated decision tools to screen large volumes of job applications to identify candidates meeting set hiring criteria or assess candidates based on job skills.",
+              "sectionIds": [
+                "s4-1",
+                "s4-2",
+                "s4-2-a",
+                "s4-2-b"
+              ]
+            },
+            {
+              "title": "Employers’ Limited Monitoring Uses",
+              "text": "Employers may use electronic monitoring only for essential job functions, production or quality, periodic performance assessments, legal compliance, covered individuals’ protection, wages and benefits using only work-city and local cost-of-living data, or other business purposes determined by the department.",
+              "sectionIds": [
+                "s5-2~1",
+                "s5-2-a~1",
+                "s5-2-b~1",
+                "s5-2-c~1",
+                "s5-2-d",
+                "s5-2-e",
+                "s5-2-f",
+                "s5-2-g"
+              ]
+            },
+            {
+              "title": "Employers Must Limit Monitoring Tools",
+              "text": "Employers using electronic monitoring or automated decision tools must give written notice, obtain written consent, ensure data accuracy and correction, use tools narrowly and minimally, and collect no employee data off duty.",
+              "sectionIds": [
+                "s5-3",
+                "s5-3-a",
+                "s5-3-b",
+                "s5-3-c",
+                "s5-3-d",
+                "s5-3-e",
+                "s5-3-f",
+                "s5-3-g",
+                "s5-3-h"
+              ]
+            },
+            {
+              "title": "Limits on Employer Monitoring Tools",
+              "text": "Employers using monitoring or automated-decision tools for specified purposes may not collect listed covered-individual data, target protected labor activity, or monitor private areas, and may not use recognition-equipped tools.",
+              "sectionIds": [
+                "s5-4",
+                "s5-2~2",
+                "s5-2-a~2",
+                "s5-2-a-i",
+                "s5-2-a-ii",
+                "s5-2-a-iii",
+                "s5-2-a-iii-A",
+                "s5-2-a-iii-B",
+                "s5-2-a-iii-C",
+                "s5-2-a-iii-D",
+                "s5-2-a-iii-E",
+                "s5-2-a-iii-F",
+                "s5-2-a-iii-G",
+                "s5-2-b~2",
+                "s5-2-c~2",
+                "s5-5"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s13-2",
+                "s13-3"
+              ],
+              "score": 0.79,
+              "title": "Employers Must Honor Tool Opt-Outs",
+              "text": "Employers must give written notice at least 30 days before implementing these tools, notify employees and applicants, include notice in job postings and on their website, provide accessible formats accounting for language and disability, and, if someone opts out, not use the tools for that person’s employment decisions."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 4,
+              "chars": 280,
+              "sections": 1
+            },
+            {
+              "lines": 8,
+              "chars": 697,
+              "sections": 1
+            },
+            {
+              "lines": 9,
+              "chars": 1174,
+              "sections": 1
+            },
+            {
+              "lines": 16,
+              "chars": 2507,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "Michigan would require advance notice of workplace tools, provide an opt-out from their use, and make impact assessments available to covered individuals and the public.",
+          "takeaways": [
+            {
+              "title": "Employers Must Assess and Share Tools",
+              "text": "Employers using section 4 automated-decision or section 5 electronic-monitoring tools must assess them and, within 60 days, submit the assessment or an accessible summary for the department’s public registry and distribute it to covered individuals who may be subject.",
+              "sectionIds": [
+                "s9:p:1",
+                "s9-2",
+                "s9-2-a",
+                "s9-2-b"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s13-2",
+                "s13-3"
+              ],
+              "score": 0.79,
+              "title": "Employers Must Honor Tool Opt-Outs",
+              "text": "Employers must give written notice at least 30 days before implementing these tools, notify employees and applicants, include notice in job postings and on their website, provide accessible formats accounting for language and disability, and, if someone opts out, not use the tools for that person’s employment decisions."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 4,
+              "chars": 555,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "discrimination",
+          "summary": "Michigan would require independent assessments of workplace tools for bias, disparate impacts, disability access, and risks of discrimination, with annual reassessment while tools remain in use.",
+          "takeaways": [
+            {
+              "title": "Employers Must Assess Covered Tools",
+              "text": "Employers using automated-decision or electronic-monitoring tools must assess them, then annually while in use conduct assessments meeting applicable subsection (1) requirements and describing changes in validity or disparate impact.",
+              "sectionIds": [
+                "s9:p:1",
+                "s9-3"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s9-1",
+                "s9:p:1",
+                "s9-1-a",
+                "s9-1-b",
+                "s9-1-c",
+                "s9-1-d",
+                "s9-1-e",
+                "s9-1-f",
+                "s9-1-f-i",
+                "s9-1-f-ii",
+                "s9-1-g",
+                "s9-1-h",
+                "s9-1-i",
+                "s9-1-j",
+                "s9-1-k",
+                "s9-1-l"
+              ],
+              "score": 0.77,
+              "title": "Employers Must Assess Certain Tools",
+              "text": "Before using an automated decisions tool under section 4 or an electronic monitoring tool under section 5, employers must obtain an independent, conflict-free assessment addressing specified risks, including discrimination, accessibility, legal compliance, privacy, and job quality, on the stated timeline."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 549,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2109776",
+      "state": "AZ",
+      "number": "HB 4040",
+      "textHash": "0bd2d886df9b0e607a847ac9132a0fc8",
+      "writerCalls": 3,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "discrimination",
+          "summary": "School and university AI-detection systems must include bias mitigation measures that comply with antidiscrimination laws.",
+          "takeaways": [
+            {
+              "title": "Arizona Universities’ AI Policies",
+              "text": "By July 1, 2027, the Arizona Board of Regents must require each university under its jurisdiction to adopt AI policies, including a review system with antidiscrimination-compliant bias mitigation measures.",
+              "sectionIds": [
+                "c15_1626.02-A",
+                "c15_1626.02-A-1",
+                "c15_1626.02-A-1-a",
+                "c15_1626.02-A-1-a-iii"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c15_120.08-A",
+                "c15_120.08-A-1",
+                "c15_120.08-A-1-a",
+                "c15_120.08-A-1-a-iii"
+              ],
+              "score": 0.49,
+              "title": "School AI Policy Deadline",
+              "text": "By July 1, 2027, each school district governing board and charter school governing body must adopt policies to detect and prevent unauthorized student AI coursework use, including at least one assignment-review system determining whether submissions are AI-generated and incorporating bias mitigation measures that comply with antidiscrimination laws."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 4,
+              "chars": 713,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2112166",
+      "state": "AZ",
+      "number": "HB 4080",
+      "textHash": "11dbee42a495b2060a90e7388e1039fd",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "gov",
+          "summary": "Arizona would let the Department of Health Services select up to five vendors for a nursing AI pilot outside ordinary procurement rules.",
+          "takeaways": [
+            {
+              "title": "Arizona DHS to Select AI Pilot Vendors",
+              "text": "The committee must recommend up to five qualified applicants by December 1, 2026; DHS must select no more than five recommended vendors by January 1, 2027.",
+              "sectionIds": [
+                "s1-A",
+                "s1-A-4",
+                "s1-B",
+                "s1-B-4"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 4,
+              "chars": 972,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "health",
+          "summary": "Arizona would require clinical nursing AI pilot applications to address safety, privacy, human intervention, and limits on the tasks the AI can perform.",
+          "takeaways": [
+            {
+              "title": "Pilot Application Requirements",
+              "text": "Vendors applying to join the pilot must describe the proposed AI agent’s model and expected outcomes; it must support or supplement licensed nurses, not independently assess or treat patients.",
+              "sectionIds": [
+                "s1-C",
+                "s1-C-1",
+                "s1-F",
+                "s1-F-2",
+                "s1-F-2-a",
+                "s1-F-2-b"
+              ]
+            },
+            {
+              "title": "Pilot Applications Must Detail AI Safeguards",
+              "text": "Technology vendors applying to participate in the pilot program must describe human intervention, escalation, operational records, and safeguards limiting AI agents to authorized nursing-adjacent tasks and protecting patient safety and privacy.",
+              "sectionIds": [
+                "s1-C",
+                "s1-C-5",
+                "s1-C-5-a",
+                "s1-C-5-b",
+                "s1-C-5-c",
+                "s1-C-5-d"
+              ]
+            },
+            {
+              "title": "Pilot Oversight and Vendor Applications",
+              "text": "The advisory committee must monitor each pilot participant for patient safety, privacy, and compliance with this section; technology vendors must submit goals and all evaluation methods, including safety, privacy, and health care workforce compatibility outcomes.",
+              "sectionIds": [
+                "s1-B",
+                "s1-B-5",
+                "s1-C",
+                "s1-C-3"
+              ]
+            },
+            {
+              "title": "Pilot Vendor Application Plans",
+              "text": "A technology vendor seeking pilot participation must submit plans to sustain the model after the pilot, obtain AI-agent licensure, and terminate it when the pilot ends or DHS directs.",
+              "sectionIds": [
+                "s1-C",
+                "s1-C-6",
+                "s1-C-6-a",
+                "s1-C-6-b",
+                "s1-C-6-c"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 6,
+              "chars": 542,
+              "sections": 1
+            },
+            {
+              "lines": 6,
+              "chars": 1264,
+              "sections": 1
+            },
+            {
+              "lines": 4,
+              "chars": 514,
+              "sections": 1
+            },
+            {
+              "lines": 5,
+              "chars": 399,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2152957",
+      "state": "PA",
+      "number": "SB 1349",
+      "textHash": "6113a1e651e6ea6b7f9e8526cd2433ce",
+      "writerCalls": 5,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "transparency",
+          "summary": "Pennsylvania would require provenance labels and tools to inspect them for covered AI providers, large online platforms, and capture devices.",
+          "takeaways": [
+            {
+              "title": "Covered Providers Must Label Content",
+              "text": "Providers meeting the one-million-user threshold and public-access conditions must add permanent, readable provenance labels to generated or altered audio, video and images, identifying the provider, system, version, date and content changes.",
+              "sectionIds": [
+                "s2:p:2",
+                "s2-1",
+                "s2-2",
+                "s3-c",
+                "s3-c-1",
+                "s3-c-2",
+                "s3-c-3",
+                "s3-c-3-i",
+                "s3-c-3-ii",
+                "s3-c-3-iii",
+                "s3-c-4",
+                "s3-c-4-i",
+                "s3-c-4-ii",
+                "s3-c-4-iii"
+              ]
+            },
+            {
+              "title": "Covered Providers Must Offer Free Label Readers",
+              "text": "Providers meeting the stated reach and content criteria must offer a free, publicly linked tool to assess submitted media, support API access, use feedback to improve it, and protect personal information except when disclosure is required by court order or law enforcement activity.",
+              "sectionIds": [
+                "s2:p:2",
+                "s2-1",
+                "s2-2",
+                "s3-a",
+                "s3-a-1",
+                "s3-a-2",
+                "s3-a-2-i",
+                "s3-a-2-ii",
+                "s3-a-3",
+                "s3-a-4",
+                "s3-a-5"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2:p:2",
+                "s4-a",
+                "s4-a-1",
+                "s4-a-1-i",
+                "s4-a-1-ii",
+                "s4-a-2"
+              ]
+            },
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2:p:1",
+                "s5:p:1",
+                "s5-1",
+                "s5-1-i",
+                "s5-1-i-ii",
+                "s5-1-i-iii",
+                "s5:p:2",
+                "s5-2",
+                "s5-3",
+                "s5-4",
+                "s5-5"
+              ]
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s2:p:2",
+                "s2-1",
+                "s2-2",
+                "s3-b",
+                "s3-b-1",
+                "s3-b-2",
+                "s4-b",
+                "s4-b-1",
+                "s4-b-2"
+              ],
+              "score": 0.7,
+              "title": "Providers Face Provenance-Data Limits",
+              "text": "Covered AI tool providers producing audio, video, or image content, with over 1 million worldwide monthly visitors or average users over 12 months and public Commonwealth access, may not collect reader personal data (except voluntary feedback contacts) or retain submissions longer than necessary; large online providers may not strip labels or retain personal provenance data."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 14,
+              "chars": 1773,
+              "sections": 2
+            },
+            {
+              "lines": 11,
+              "chars": 1457,
+              "sections": 2
+            }
+          ]
+        },
+        {
+          "key": "deepfakes",
+          "summary": "Pennsylvania would require provenance labels on synthetic audio and visual content, but the bill does not establish election-specific or intimate-image rules.",
+          "takeaways": [
+            {
+              "title": "Covered Providers Must Label Content",
+              "text": "Providers meeting the one-million-user threshold and public-access conditions must add permanent, readable provenance labels to generated or altered audio, video and images, identifying the provider, system, version, date and content changes.",
+              "sectionIds": [
+                "s2:p:2",
+                "s2-1",
+                "s2-2",
+                "s3-c",
+                "s3-c-1",
+                "s3-c-2",
+                "s3-c-3",
+                "s3-c-3-i",
+                "s3-c-3-ii",
+                "s3-c-3-iii",
+                "s3-c-4",
+                "s3-c-4-i",
+                "s3-c-4-ii",
+                "s3-c-4-iii"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2:p:2",
+                "s4-a",
+                "s4-a-1",
+                "s4-a-1-i",
+                "s4-a-1-ii",
+                "s4-a-2",
+                "s4-b",
+                "s4-b-1",
+                "s4-b-2"
+              ]
+            },
+            {
+              "reason": "incomplete-group",
+              "sectionIds": [
+                "s2:p:1",
+                "s5:p:1",
+                "s5-1",
+                "s5-1-i",
+                "s5-1-i-ii",
+                "s5-1-i-iii",
+                "s5:p:2",
+                "s5-2",
+                "s5-3",
+                "s5-4",
+                "s5-5"
+              ]
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s2:p:2",
+                "s2-1",
+                "s2-2",
+                "s6-a",
+                "s6-b",
+                "s6-b-1",
+                "s6-b-2"
+              ],
+              "score": 0.65,
+              "title": "Covered AI Providers Must Revoke Some Licenses",
+              "text": "Providers exceeding one million average monthly worldwide visitors or users over the preceding 12 months, publicly accessible in the Commonwealth, and generating or editing audio, video, or images must contractually require licensees to maintain provenance-label capability and revoke licenses within 96 hours after learning a licensee removed latent-disclosure capability; licensees may not use the system afterward."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 14,
+              "chars": 1773,
+              "sections": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2152950",
+      "state": "PA",
+      "number": "SB 1344",
+      "textHash": "b715b9653c2b5b8df90065c46c62fb7b",
+      "writerCalls": 5,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "The bill ends existing data center equipment tax incentives and redirects related tax revenue, but creates no energy-use, water-use, grid-impact, or siting requirements.",
+          "takeaways": [
+            {
+              "title": "Secretary Must Report Data-Center Taxes",
+              "text": "By September 30, 2027, and each September 30 thereafter, the Secretary of Revenue must report to the named recipients prior-fiscal-year Article II tax collected on qualifying retail sales or use of computer data center equipment.",
+              "sectionIds": [
+                "c3003.26-b",
+                "c3003.26-b-1",
+                "c3003.26:p:2",
+                "c3003.26:p:3",
+                "c3003.26-e-1",
+                "c3003.26-e-2",
+                "c3003.26-e-3",
+                "c3003.26-e-4",
+                "c3003.26-e-5",
+                "c3003.26-e-6",
+                "c3003.26-e-7"
+              ]
+            },
+            {
+              "title": "Treasurer Transfers Funds; Secretary Sends Notice",
+              "text": "The Treasurer must transfer the provided amount from the General Fund to the restricted account within 90 days of receipt; spending requires publication of the Secretary’s notice, transmitted within 10 days of an enacted tax-rate reduction at least as large as reported.",
+              "sectionIds": [
+                "c3003.26-c",
+                "c3003.26:p:1",
+                "c3003.26-d"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "writer-abstained",
+              "sectionIds": [
+                "s1:p:1"
+              ],
+              "title": "",
+              "text": ""
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c3003.26-b",
+                "c3003.26-b-2",
+                "c3003.26-b-3"
+              ],
+              "score": 0.71,
+              "title": "Annual Tax-Rate Reduction Calculation",
+              "text": "The Secretary of Revenue must, by September 30, 2027, and each September 30 thereafter, use the paragraph (1) amount to calculate the next-fiscal-year rate reduction and report it to the General Assembly."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 11,
+              "chars": 2511,
+              "sections": 1
+            },
+            {
+              "lines": 3,
+              "chars": 847,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2150392",
+      "state": "MN",
+      "number": "SF 5303",
+      "textHash": "8be85ff828c5d3faca087214926f469e",
+      "writerCalls": 8,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "gov",
+          "summary": "Minnesota requires human oversight by qualified court reporters before AI tools can assist in creating official verbatim court records.",
+          "takeaways": [
+            {
+              "title": "Limits on AI Court Records",
+              "text": "AI-based recommendations, predictions, or outputs cannot be the sole basis for an official verbatim court record; clearly labeled unofficial recordings or transcripts for other purposes are exempt if not submitted as part of it.",
+              "sectionIds": [
+                "s1-subd2-a",
+                "s1-subd4"
+              ]
+            },
+            {
+              "title": "Court Reporters Must Oversee AI Records",
+              "text": "AI tools used to create an official verbatim court record require qualified court reporter oversight, including accuracy review and certification; clearly labeled unofficial records are exempt if not submitted as official records.",
+              "sectionIds": [
+                "s1-subd2-b",
+                "s1-subd2-b-1",
+                "s1-subd2-b-2",
+                "s1-subd2-b-3",
+                "s1-subd4"
+              ]
+            },
+            {
+              "title": "Court AI Records Require Oversight Policies",
+              "text": "The supreme court must maintain or establish reporter-oversight policies before AI assists official verbatim records; the section excludes other-purpose materials clearly labeled unofficial and not submitted to the official record.",
+              "sectionIds": [
+                "s1-subd2-c",
+                "s1-subd4"
+              ]
+            },
+            {
+              "title": "Human-Verified Court Record Controls",
+              "text": "When AI-generated material conflicts with the human-verified official verbatim court record, that record is official; this section does not apply to clearly labeled unofficial recordings or transcripts for other purposes if not submitted as part of the official record.",
+              "sectionIds": [
+                "s1-subd2-d",
+                "s1-subd4"
+              ]
+            },
+            {
+              "title": "Exception for Unofficial Court Materials",
+              "text": "This section does not apply to unofficial recordings or transcripts created for purposes other than the official verbatim court record, if clearly labeled unofficial and not submitted as part of that record.",
+              "sectionIds": [
+                "s1-subd4"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 449,
+              "sections": 1
+            },
+            {
+              "lines": 5,
+              "chars": 920,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 587,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 491,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 273,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "Minnesota requires AI-assisted official court records to identify the tool used and document who reviewed the output and how accuracy was checked.",
+          "takeaways": [
+            {
+              "title": "Certification for AI-Assisted Court Records",
+              "text": "Qualified court reporters must certify AI-assisted official verbatim records’ accuracy, human oversight, and tool type and name; clearly labeled unofficial materials for other purposes fall outside the section if not submitted.",
+              "sectionIds": [
+                "s1-subd3-a",
+                "s1-subd4"
+              ]
+            },
+            {
+              "title": "Courts Must Document Human Oversight",
+              "text": "Courts must document the human overseer’s identity and output-accuracy verification methods for periods under section 138.17 retention policies or court rules; clearly labeled unofficial recordings or transcripts created for other purposes and not submitted to the official record are excepted.",
+              "sectionIds": [
+                "s1-subd3-b",
+                "s1-subd4"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 581,
+              "sections": 1
+            },
+            {
+              "lines": 2,
+              "chars": 616,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2149138",
+      "state": "NJ",
+      "number": "S 4279",
+      "textHash": "e6dbd2482c6d3fe8970e603710fd2a24",
+      "writerCalls": 8,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "discrimination",
+          "summary": "The bill would bar disparate impacts from automated housing and credit decisions, create a court claim, and require periodic impact assessments.",
+          "takeaways": [
+            {
+              "title": "Aggrieved Individuals May Sue",
+              "text": "An individual aggrieved by a violation may sue in Superior Court to challenge a covered entity’s or its agents’, vendors’, model developers’, or external data sources’ automated decision system use, proving it results in disparate impact on a protected class.",
+              "sectionIds": [
+                "s3-b"
+              ]
+            },
+            {
+              "title": "Defense Requires Purpose and No Alternative",
+              "text": "A covered entity has an affirmative defense against liability by showing a challenged use serves a substantial, legitimate, nondiscriminatory purpose and no less discriminatory alternative serves that interest.",
+              "sectionIds": [
+                "s3-c",
+                "s3-c-1",
+                "s3-c-2"
+              ]
+            },
+            {
+              "title": "Covered Entities’ Liability",
+              "text": "A covered entity is liable for actions of its agent, third-party vendor, model developer, or external data source found to have used an automated decision system in violation of this act.",
+              "sectionIds": [
+                "s3-d"
+              ]
+            },
+            {
+              "title": "Automated-System Impact Assessments",
+              "text": "Covered entities using automated decision systems must assess protected-class disparate impact at reasonable intervals, at least every two years, as prescribed by the Civil Rights Division Director in consultation with the Attorney General, and retain records for requested inspection; source code and trade secrets need not be disclosed, and the Division or Attorney General may impose fines of at least $5,000 for violations.",
+              "sectionIds": [
+                "s4-a",
+                "s4-b",
+                "s4-c",
+                "s4-d"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "s2:def:automated_decision_system",
+                "s2:def:covered_entity",
+                "s2:def:disparate_impact",
+                "s2:def:protected_class",
+                "s3-a"
+              ],
+              "score": 0.77,
+              "title": "Automated Systems Barred From Disparate Impact",
+              "text": "Covered entities and their agents, vendors, model developers, or external data sources may not use automated decision systems that result in disparate impact on protected classes; such use violates the Law Against Discrimination."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 1,
+              "chars": 384,
+              "sections": 1
+            },
+            {
+              "lines": 3,
+              "chars": 272,
+              "sections": 1
+            },
+            {
+              "lines": 1,
+              "chars": 227,
+              "sections": 1
+            },
+            {
+              "lines": 4,
+              "chars": 872,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "transparency",
+          "summary": "The bill would require notice when automated systems are used in housing or credit decisions and allow affected individuals to request human review.",
+          "takeaways": [
+            {
+              "title": "Notice Required for Automated Decisions",
+              "text": "Covered entities must clearly notify affected individuals when automated systems are used in housing or credit decisions; the Division on Civil Rights or Attorney General may impose fines of at least $5,000 for failures.",
+              "sectionIds": [
+                "s5-a",
+                "s5-c",
+                "s5-c-1"
+              ]
+            },
+            {
+              "title": "Review Rights and Possible Fines",
+              "text": "People adversely affected by an automated decision system may request meaningful human review; the Division on Civil Rights or Attorney General may fine covered entities at least $5,000 for denying it when requested.",
+              "sectionIds": [
+                "s5-b",
+                "s5-c",
+                "s5-c-2"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 3,
+              "chars": 436,
+              "sections": 1
+            },
+            {
+              "lines": 3,
+              "chars": 338,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2155692",
+      "state": "PA",
+      "number": "SB 1384",
+      "textHash": "33b5ee3709b0175a5b36aeeb4ab68947",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Pennsylvania creates a data center certification with energy, grid-cost, water, and reporting conditions, while ending new certifications under the existing incentive.",
+          "takeaways": [
+            {
+              "title": "GRID Certification Revocation",
+              "text": "The department shall revoke GRID certification when requirements or commitments are unmet, except as provided, and recapture all or part of tax exemptions, with possible hardship relief for extraordinary circumstances beyond the taxpayer’s control.",
+              "sectionIds": [
+                "c1701_A.1:p:2",
+                "c1701_A.1-6",
+                "c2902_D:p:1",
+                "c2903_D.1-a",
+                "c2903_D.1-a-5",
+                "c2903_D.1-a-5-vii",
+                "c2903_D.1-a-5-vii-A",
+                "c2903_D.1-a-5-vii-B",
+                "c2903_D.1-a-5-vii-B-I",
+                "c2903_D.1-a-5-vii-B-II~1",
+                "c2903_D.1-a-5-vii-B-III",
+                "c2903_D.1-a-5-vii-B-IV",
+                "c2903_D.1-a-5-viii-A",
+                "c2903_D.1-a-5-viii-A-I",
+                "c2903_D.1-a-5-viii-A-II",
+                "c2903_D.1-a-5-viii-B",
+                "c2903_D.1-a-5-viii-B-I",
+                "c2903_D.1-a-5-viii-B-II",
+                "c2906_D.1-a",
+                "c2906_D.1-a-1",
+                "c2906_D.1-b",
+                "c2909_D.1-a",
+                "c2909_D.1-c",
+                "c2909_D.1:p:1",
+                "c2909_D.1-d",
+                "c2909_D.1-e",
+                "c2916_D.1-a",
+                "c2916_D.1-b"
+              ]
+            },
+            {
+              "title": "GRID Applicants Face Water Requirements",
+              "text": "Applicants submit water plans; projects with physical footprints and water withdrawal or stormwater discharge points in High Quality Waters require studies, sent to DEP within 10 days for 45-day review.",
+              "sectionIds": [
+                "c2903_D.1-a",
+                "c2903_D.1-a-10",
+                "c2903_D.1-a-10-i",
+                "c2903_D.1-a-10-ii",
+                "c2903_D.1-a-10-iii",
+                "c2903_D.1-a-10-iv",
+                "c2903_D.1-a-10-v",
+                "c2903_D.1-a-10-vi",
+                "c2903_D.1-a-10-vii",
+                "c2903_D.1:p:1",
+                "c2903_D.1-a-10-vii-A",
+                "c2903_D.1-a-10-vii-A-I",
+                "c2903_D.1-a-10-vii-A-II",
+                "c2903_D.1-a-10-vii-A-III",
+                "c2903_D.1-a-10-vii-B",
+                "c2903_D.1-a-10-vii-C",
+                "c2903_D.1-a-10-vii-D",
+                "c2903_D.1-a-10-vii-E",
+                "c2903_D.1-a-10-viii",
+                "c2903_D.1-a-10-ix",
+                "c2903_D.1-a-10-ix-A",
+                "c2903_D.1-a-10-ix-B",
+                "c2903_D.1-a-10-ix-C",
+                "c2907_D.1-a",
+                "c2907_D.1-a-2"
+              ]
+            },
+            {
+              "title": "GRID Applicants Must Submit Plans",
+              "text": "Data center owners seeking GRID certification must submit energy and sustainability plans, including specified air, habitat, and environmental justice measures when applicable; certified centers must file annual third-party-verified reports.",
+              "sectionIds": [
+                "c2903_D.1-a",
+                "c2903_D.1-a-5",
+                "c2903_D.1-a-5-i",
+                "c2903_D.1-a-5-ii",
+                "c2903_D.1-a-5-iii",
+                "c2903_D.1-a-5-vi",
+                "c2903_D.1-a-9",
+                "c2903_D.1-a-9-i",
+                "c2903_D.1-a-9-ii",
+                "c2903_D.1-a-9-ii-A",
+                "c2903_D.1-a-9-ii-B",
+                "c2903_D.1-a-9-ii-C",
+                "c2903_D.1-a-9-ii-D",
+                "c2903_D.1-a-9-iii",
+                "c2903_D.1-a-9-iv-A",
+                "c2903_D.1-a-9-iv-B",
+                "c2907_D.1-a",
+                "c2907_D.1-a-1",
+                "c2907_D.1-a-3"
+              ]
+            },
+            {
+              "title": "GRID Certification Commitments",
+              "text": "Data center applicants seeking GRID certification must propose specified investments, jobs, outreach and community and regional benefits, then file verified annual reports; nearby municipalities and authorities may comment on compliance.",
+              "sectionIds": [
+                "c2902_D.1:p:3",
+                "c2903_D.1-a",
+                "c2903_D.1-a-6",
+                "c2903_D.1-a-6-i",
+                "c2903_D.1-a-6-i-A",
+                "c2903_D.1-a-6-i-B",
+                "c2903_D.1-a-6-i-C",
+                "c2903_D.1-a-6-ii",
+                "c2903_D.1-a-7",
+                "c2903_D.1-a-7-i",
+                "c2903_D.1-a-7-ii",
+                "c2903_D.1-a-7-iii",
+                "c2903_D.1-a-7-iv",
+                "c2903_D.1-a-7-v",
+                "c2903_D.1-a-7-vi",
+                "c2903_D.1-a-7-vi-A",
+                "c2903_D.1-a-7-vi-B",
+                "c2903_D.1-a-7-vi-C",
+                "c2903_D.1-a-7-vi-D",
+                "c2903_D.1-a-7-vi-E",
+                "c2903_D.1-a-7-vi-F",
+                "c2903_D.1-a-7-vi-G",
+                "c2903_D.1-a-7-vi-H",
+                "c2903_D.1-a-7-vi-I",
+                "c2903_D.1-a-8",
+                "c2903_D.1-a-8-i",
+                "c2903_D.1-a-8-i-A",
+                "c2903_D.1-a-8-i-B",
+                "c2903_D.1-a-8-i-C",
+                "c2903_D.1-a-8-ii",
+                "c2903_D.1-a-8-iii",
+                "c2903_D.1-a-8-iv",
+                "c2903_D.1-a-8-iv-A",
+                "c2903_D.1-a-8-iv-B",
+                "c2903_D.1-a-8-iv-C",
+                "c2903_D.1-a-8-iv-D",
+                "c2903_D.1-a-8-iv-E",
+                "c2903_D.1-a-8-v",
+                "c2907_D.1-a",
+                "c2907_D.1-a-5",
+                "c2907_D.1-c",
+                "c2907_D.1-d"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c2902_D.1:p:4",
+                "c2902_D.1-1~2",
+                "c2902_D.1-2~2",
+                "c2902_D.1-3~1",
+                "c2902_D.1-4~1",
+                "c2902_D.1-5",
+                "c2902_D.1-6",
+                "c2902_D.1-7",
+                "c2902_D.1:p:7",
+                "c2902_D.1-1~4",
+                "c2902_D.1-2~4",
+                "c2905_D.1~1",
+                "c2905_D.1-a",
+                "c2905_D.1-a-1",
+                "c2905_D.1-a-2",
+                "c2905_D.1-b",
+                "c2905_D.1-c",
+                "c2905_D.1-c-1",
+                "c2905_D.1-c-2",
+                "c2905_D.1-c-2-i",
+                "c2905_D.1-c-2-ii",
+                "c2905_D.1-c-2-iii",
+                "c2905_D.1-c-3",
+                "c2905_D.1-c-4"
+              ],
+              "score": 0.77,
+              "title": "GRID-Certified Data Center Equipment Exemption",
+              "text": "Owners, operators and qualified tenants may avoid Article II tax on qualifying equipment purchased for installation during applicable periods—up to ten full calendar years, with tenant periods ending earlier if agreements expire—except specified internal-use telecom centers, power resale or generation exceeding 5% outside the center, crypto-asset proof-of-work, mixed-use property and primary generation equipment."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 28,
+              "chars": 5865,
+              "sections": 6
+            },
+            {
+              "lines": 25,
+              "chars": 4010,
+              "sections": 2
+            },
+            {
+              "lines": 19,
+              "chars": 3149,
+              "sections": 2
+            },
+            {
+              "lines": 42,
+              "chars": 6483,
+              "sections": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2154566",
+      "state": "PA",
+      "number": "HB 2669",
+      "textHash": "612046d7a41d55cb6500859d07523a15",
+      "writerCalls": 2,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "transparency",
+          "summary": "Employers giving required plant-closing or mass-layoff notices must disclose whether the layoffs relate to AI or other technological change.",
+          "takeaways": [
+            {
+              "title": "Layoff Notices Require AI Disclosure",
+              "text": "Employers serving required plant-closing or mass-layoff notices must tell the department, as prescribed, whether layoffs relate to AI, including generative AI, or technological change; seasonal and temporary employees are excluded.",
+              "sectionIds": [
+                "s2:p:2",
+                "s2-1~1",
+                "s2-1-i",
+                "s2-1-i-ii",
+                "s2-1-i-iii",
+                "s2-2~1",
+                "s3:p:1",
+                "s5:p:1"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 8,
+              "chars": 1005,
+              "sections": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

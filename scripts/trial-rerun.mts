@@ -67,11 +67,14 @@ type Detail = { regulationAreas: { regulationArea: string }[]; text?: { url?: st
 
 const areas = await query<Area[]>("regulationAreas:list", {});
 const bills = new Map((await query<ListBill[]>("bills:list", {})).map((b) => [b.externalId, b]));
-const results: Record<string, unknown>[] = [];
-for (const externalId of IDS) {
+const results: Record<string, unknown>[] = IDS.map(() => ({}));
+let stopped = false;
+// A few bills at a time; each bill's own calls stay sequential.
+async function runOne(index: number) {
+  const externalId = IDS[index];
   const bill = bills.get(externalId);
-  const row: Record<string, unknown> = { externalId, state: bill?.state, number: bill?.number, textHash: bill?.textHash };
-  results.push(row);
+  const row = Object.assign(results[index], { externalId, state: bill?.state, number: bill?.number, textHash: bill?.textHash });
+  if (stopped) { row.error = "skipped: budget reached"; return; }
   try {
     if (!bill) throw new Error("not in bills:list");
     const detail = await query<Detail>("bills:detail", { state: bill.state, externalId });
@@ -98,8 +101,13 @@ for (const externalId of IDS) {
   }
   const kept = (row.areas as { takeaways: unknown[] }[] | undefined)?.reduce((n, a) => n + a.takeaways.length, 0) ?? 0;
   console.log(`${String(row.state).padEnd(3)} ${String(row.number).padEnd(10)} ${row.error ? `ERROR ${row.error}` : `${kept} takeaways`}`);
-  if (/budget reached/.test(String(row.error))) break;
+  if (/budget reached/.test(String(row.error))) stopped = true;
 }
+const CONCURRENCY = Number(process.env.TRIAL_CONCURRENCY ?? 5);
+let next = 0;
+await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+  while (next < IDS.length) await runOne(next++);
+}));
 
 const ok = results.filter((r) => !r.error);
 const counts = (r: Record<string, unknown>) => (r.areas as { takeaways: unknown[] }[]).reduce((n, a) => n + a.takeaways.length, 0);
