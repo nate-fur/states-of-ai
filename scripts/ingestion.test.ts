@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import { AREAS, STATES } from "../convex/seedData";
-import { parseRawHits } from "../convex/legiscan/parse";
+import { describeBill } from "../convex/legiscan/describe";
+import { MAX_TEXT_CHARS, parseRawHits } from "../convex/legiscan/parse";
 import sample from "../data/samples/legiscan/bills/CA_SB524_1978757.json";
 import text from "../data/samples/legiscan/bills/CA_SB524_text.json";
 
@@ -125,6 +126,21 @@ test.each([[], ["c13663-a", "unknown"]].map((cites) => ({ cites })))(
     expect(area).toMatchObject({ citationVersion: 2, takeaways: [{ sectionIds: ["c13663-a"] }] });
   },
 );
+
+test("an oversized preamble cannot turn a structured bill into an uncited one", async () => {
+  const options = providers();
+  options.cites = [];
+  const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
+  const input = {
+    state, number: "AB 1", session: "2026", title: "Test", status: "enacted" as const,
+    areas: [{ key: "gov", label: "Government", description: "" }],
+    text: "Preamble. ".repeat(MAX_TEXT_CHARS / 10) + ".\nSECTION 1. Duty.",
+  };
+  await expect(describeBill(ctx, input)).rejects.toThrow("No complete citation");
+  expect(ctx.runMutation).not.toHaveBeenCalled();
+  const unstructured = await describeBill(ctx, { ...input, text: "Scanned bill without section markers." });
+  expect(unstructured.regulationAreas[0].takeaways[0].sectionIds).toEqual([]);
+});
 
 test("an AI bill without a rubric is published without inventing a grade", async () => {
   const t = create();

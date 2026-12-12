@@ -384,7 +384,7 @@ export function writerSource(lines: BillLine[], limit: number) {
     parts.push(line);
     remaining -= line.length + 1;
   }
-  return { text: parts.join("\n"), ids };
+  return { text: parts.join("\n"), ids, structured: citable.size > 0 };
 }
 
 /** Ids a takeaway may cite: sections, subdivisions, definitions and act sections. */

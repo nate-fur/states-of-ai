@@ -176,7 +176,10 @@ type RawDescription = {
 };
 
 export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
-  const { text, ids } = writerSource(parseBill(input.text), MAX_TEXT_CHARS);
+  const { text, ids, structured } = writerSource(parseBill(input.text), MAX_TEXT_CHARS);
+  if (input.areas.length && structured && !ids.length) {
+    throw new Error("No complete citation fits in the writer input");
+  }
   const known = new Set(ids);
 
   const result = await callWithSchema<RawDescription>(ctx, {
