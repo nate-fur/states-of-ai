@@ -110,6 +110,54 @@ test("the writer can cite only complete passages within its input budget", () =>
 });
 
 const modules = import.meta.glob("../convex/**/*.ts");
+
+test("MN page.line numbers do not hide a duty or collide across subdivisions", () => {
+  const text = `1.1 A bill for an act
+1.2 relating to the judiciary.
+1.3 Section 1. [484.721] COURT RECORD.
+1.4 Subdivision 1. Definitions. (a) For purposes of this section:
+1.5 (b) "Court" means any district court.
+1.6 Subd. 2. Human oversight. (a) AI alone is insufficient.
+2.1 (b) An AI tool must have human oversight by a qualified court
+2.2 reporter. Human oversight includes:
+2.3 (1) verification of the transcript.`;
+  const lines = parseBill(text);
+  expect(citableIds(lines)).toContain("s1-subd2-b");
+  expect(lines.find((l) => l.id === "s1-subd2-b")?.text).toContain("qualified court reporter");
+  expect(cite("s1-subd2-b")).toBe("Sec. 1 Subd. 2(b)");
+  expect(citableIds(parseBill(text, 2))).toEqual([]);
+  expect(parseBill("1.5 percent of receipts.")[0].text).toContain("1.5 percent");
+});
+
+test("AZ nested spaced markers and bare capitals have distinct paths", () => {
+  const text = `Section 1. Amendment.
+START_STATUTE 15-120.08. Policies
+A. Each school shall adopt:
+1. Policies including at least one of the following:
+( a ) A system that must include:
+( i ) Human review.
+( iii ) Bias mitigation measures.
+B. Each school shall provide training. END_STATUTE`;
+  const lines = parseBill(text);
+  expect(citableIds(lines)).toContain("c15_120.08-A-1-a-iii");
+  expect(lines.find((l) => l.id === "c15_120.08-B")?.text).toBe("Each school shall provide training.");
+  expect(citableIds(parseBill(text, 3))).not.toContain("c15_120.08-A-1-a-iii");
+});
+
+test("PA prose duties are citable under their section, not the heading or preamble", () => {
+  const text = `A bill which shall establish rules.
+Section 3. Disclosure requirement.
+An employer serving written notice shall disclose whether layoffs
+are related to its use of artificial intelligence.
+Section 5. Exemptions.
+This act shall not apply to seasonal employees.`;
+  const source = writerSource(parseBill(text), 2000);
+  expect(source.ids).toEqual(["s3", "s3:p:1", "s5", "s5:p:1"]);
+  expect(source.text).toContain("[s3:p:1] An employer serving written notice shall disclose");
+  expect(cite("s3:p:1")).toBe("Sec. 3 · paragraph 1");
+  expect(citableIds(parseBill(text, 2))).toEqual(["s3", "s5"]);
+});
+
 test.each([
   {
     externalId: "2092601", textHash: "6ee25f2e24745ec44809182af6467d8c", regulationArea: "chatbots", text: privacy,

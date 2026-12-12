@@ -249,7 +249,7 @@ test.each([[], ["c13663-a", "unknown"]].map((cites) => ({ cites })))(
     options.cites = ["c13663-a", "c13663-a"];
     await t.action(sync.syncState, { state, queuedOnly: true });
     const area = await t.run((ctx) => ctx.db.query("billRegulationAreas").unique());
-    expect(area).toMatchObject({ citationVersion: 2, takeaways: [{ sectionIds: ["c13663-a"] }] });
+    expect(area).toMatchObject({ citationVersion: 4, takeaways: [{ sectionIds: ["c13663-a"] }] });
   },
 );
 

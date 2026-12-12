@@ -30,7 +30,7 @@ const claim = {
 export const verifiedTakeaway = v.object({ ...claim, evidenceHash: v.string() });
 const takeaway = v.object({ ...claim, evidenceHash: v.optional(v.string()) });
 
-export const citationVersion = v.optional(v.union(v.literal(2), v.literal(3)));
+export const citationVersion = v.optional(v.union(v.literal(2), v.literal(3), v.literal(4)));
 
 export default defineSchema({
   states: defineTable({

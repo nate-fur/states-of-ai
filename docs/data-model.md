@@ -94,7 +94,7 @@ type BillRegulationArea = {
     evidenceHash?: string; // required for publication; SHA-256 of claim, ids and highlighted bodies
   }[];                     // 0-5, most important first
   textHash: string;        // the text these were written against
-  citationVersion?: 2 | 3; // outline used by the writer; absent on original annotations
+  citationVersion?: 2 | 3 | 4; // outline used by the writer; absent on original annotations
   evidenceVersion?: 1;     // absent until verified, even if a legacy citation resolves
   reviewedAt?: string;     // ISO date once a person has checked them
 };
@@ -104,7 +104,9 @@ Section ids come from `src/lib/bill/parse.ts`, which turns the stored text
 into provisions with stable ids: `c<section>[-<sub>…]` for codified sections
 and `s<n>` for uncodified act sections. Version 2 also labels definitions
 (`s3:def:online_service`) and qualifies repeated ids (`s3-a~1`, `s3-a~2`).
-Version 3 also recognizes `New Sec.` headings. The bill reader checks that
+Version 3 also recognizes `New Sec.` headings. Version 4 recognizes numbered
+PDF gutters, subdivisions (`s1-subd2-b`), spaced markers and operative
+paragraphs (`s3:p:1`). Existing rows keep their original outline. The bill reader checks that
 the approved claim still resolves to the exact highlighted words. If not,
 the whole takeaway is omitted. An area can have a summary but no takeaways.
 See [citation accuracy](pipeline.md#citation-accuracy).

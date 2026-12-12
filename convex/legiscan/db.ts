@@ -211,7 +211,7 @@ const areaResult = v.object({
   probability: v.optional(v.number()),
   summary: v.string(),
   takeaways: v.array(verifiedTakeaway),
-  citationVersion: v.union(v.literal(2), v.literal(3)),
+  citationVersion: v.literal(4),
 });
 type AreaResult = (typeof areaResult)["type"];
 

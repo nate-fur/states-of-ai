@@ -1,7 +1,7 @@
 import type { ActionCtx } from "../_generated/server";
 import { callWithSchema } from "./openai";
 import { MAX_TEXT_CHARS, type BillStatus } from "./parse";
-import { citableIds, outlineVersion, parseBill, writerSource, type CitationVersion } from "../../src/lib/bill/parse";
+import { citableIds, CURRENT_OUTLINE, parseBill, writerSource, type CitationVersion } from "../../src/lib/bill/parse";
 import { substantive, type CitedClaim, type VerifiedClaim } from "../../src/lib/bill/evidence";
 import { checkEvidence } from "./evidence";
 import type { Area } from "./classify";
@@ -16,7 +16,7 @@ import type { TierBill } from "./tier";
 
 export type Takeaway = CitedClaim;
 
-export type AreaText = { key: string; summary: string; takeaways: VerifiedClaim[]; citationVersion: 2 | 3 };
+export type AreaText = { key: string; summary: string; takeaways: VerifiedClaim[]; citationVersion: typeof CURRENT_OUTLINE };
 
 export type DescribeInput = {
   state: string;
@@ -121,7 +121,7 @@ Use a headline under eight words and one or two sentences under 35 words. Preser
 }
 
 export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
-  const citationVersion = outlineVersion(input.text);
+  const citationVersion = CURRENT_OUTLINE;
   const lines = parseBill(input.text, citationVersion);
   const source = writerSource(lines, MAX_TEXT_CHARS);
   if (input.areas.length && source.structured && !source.ids.length) {
@@ -195,7 +195,7 @@ type LegacyBill = {
 /** Verification only: never send a historical bill to the writer.
  * Require matching outlines and an independent verdict on the highlighted text. */
 export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bill: LegacyBill): Promise<DescribeResult> {
-  const citationVersion = outlineVersion(input.text);
+  const citationVersion = CURRENT_OUTLINE;
   const lines = parseBill(input.text, citationVersion);
   const known = new Set(citableIds(lines));
   const passages = new Map(lines.filter((l) => known.has(l.id)).map((l) => [l.id, l]));
