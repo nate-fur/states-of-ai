@@ -19,6 +19,22 @@ Jev classified all 16 labeled examples correctly in one live batch (`scripts/evi
 
 Trial budget: $5 total; last metered estimate $1.50 plus $0.15 unresolved request holds. These are provider costs only, **not coding-agent charges**. Full regeneration target under $20; Luna roughly $3 for takeaways on 1,465 bills before captions/retries, versus ~$51 for Sol. Not a guarantee. The 8,000 monthly OpenAI call cap could stop regeneration; estimate actual headroom and add a dollar stop before requesting rollout. Do not raise it now.
 
+## Session 2 (Dec 12): offline fixes from the stored texts
+
+Texts were read from production with the public `bills:detail` query (no key; personal cloud environment `states-of-ai` allows `superb-hippopotamus-315.convex.cloud`). No paid calls, writes or deploys. Three texts are fixtures in `data/samples/evidence/`.
+
+| Bill | Cause found | Status |
+|---|---|---|
+| AK SB 250 | Exclusion thresholds are clean (no "34"). Lead-ins without colons ("must", "to obtain", "will take to") left items such as the waste-heat duty as orphaned fragments. Also: new subsection (r) of AS 42.05.381, the central cost-allocation rule, parses as uncitable `x-r` (no section anchor for "AS 42.05.381 is amended by adding a new subsection"). | Lead-ins fixed in `evidenceGroups`. `x-r` needs outline v5. |
+| PA SB 806 | "Subsection (a) shall not include content that is:" was not a recognized exclusion, so the selector had to pick one broad group. | Fixed: attaches to groups citing (a). Text also carries `<--` margin markers. |
+| PA SB 1344 | The whole repealed Article XXIX-D (`[` … `]`, 156 of 182 lines) was offered as current law. | Fixed: bracketed lines are never offered or cited; only Sections 2–3 (transfer, reporting, spending condition) remain. |
+| PA HR 564 | The study and report directives are `RESOLVED` clauses inside one uncitable preamble paragraph (`p1`) or appended to list items (`x-2~1`, `x-12`). This print also interleaves struck lowercase text with inserted CAPS text; plain text cannot tell them apart, so items can cite deleted wording. | Not fixed. Needs outline v5 (split `RESOLVED`) and a decision on amended PA prints. |
+| NJ A 4015 | Kids Code / age-appropriate design bill with no chatbot provisions; its stored summary says so. An empty `chatbots` area is the correct abstention. | Not a takeaway bug: the classifier tag is wrong. |
+
+Regression check on all 30 sample texts (single-id groups, old vs new `evidenceGroups`): changes only in AK, PA SB 806, PA SB 1344, RI S 2499, TN HB 1898 and WA HB 1170. The RI/TN/WA changes join a truncated lead-in to its items. RI "thirty (30) days" and TN "one (1) or more" are parser splits (a parenthesized number read as a marker): outline v5 candidate. A first draft that treated headings as lead-ins dropped all of AZ HB 4080; it is excluded and recorded here as a trap.
+
+Not yet checked: published takeaways elsewhere that cite bracketed (deleted) text. The reader does not apply `deletedIds`; a free reader-side check or a verification-only migration would hide them.
+
 ## Next steps, in order
 
 1. Reproduce the five empty results offline. **AK SB 250:** confirm the exclusion includes both thresholds, not page header “34”. **PA HR 564:** `RESOLVED` directives were merged with preamble prose; isolate the actual study and reporting obligation without implying a mandate on data centers. **PA SB 806:** one overly broad advertising group scored 0.73; separate duties and keep the subsection (b) exceptions. **PA SB 1344:** separate repeal, reporting, transfer and spending conditions; do not present the bracketed repealed incentive as current. **NJ A 4015:** child privacy bill tagged chatbots; evaluate the tag rather than inventing a chatbot rule.

@@ -13,6 +13,7 @@ export type OmissionReason =
   | "writer-abstained" // the writer returned empty strings
   | "local-filter" // quantity or term overlap check failed before the judge
   | "judge-veto" // the judge scored support below the cutoff
+  | "deleted-text" // cites a line the bill strikes or repeals ("[...]")
   | "stale-outline"; // migration only: a cited line changed under the current outline
 export type Omission = { reason: OmissionReason; sectionIds: string[]; score?: number };
 export type HighlightStats = { lines: number; chars: number; sections: number };
@@ -76,6 +77,49 @@ export function substantive(line: BillLine): boolean {
   return true;
 }
 
+// A lead-in that runs on into its items without a colon, as Alaska drafts
+// ("The financial security must" / "(1) be in a form ..."). Only a line
+// that actually has items counts; a list item ending "; and", a heading or
+// a "Headnote.--" label never does.
+function dangling(line: BillLine) {
+  const body = line.text.trim();
+  return (line.kind === "sub" || Boolean(line.paragraph)) && Boolean(body)
+    && !/[.;:,!?)\]"'”’-]$/.test(body) && !/[;,]\s*(?:and|or)$/i.test(body);
+}
+
+/** Lines wholly inside a matched "[...]" span: text the bill deletes or
+ * repeals (PA, AK and others bracket deletions). Unmatched brackets and
+ * lines that also carry text outside the span are left alone. */
+export function deletedIds(lines: BillLine[]): Set<string> {
+  const bodies = lines.map((l) => `${l.label} ${l.text}`);
+  const joined = bodies.join("\n");
+  const inside = new Uint8Array(joined.length);
+  const open: number[] = [];
+  for (let i = 0; i < joined.length; i++) {
+    if (joined[i] === "[") open.push(i);
+    else if (joined[i] === "]" && open.length) {
+      const start = open.pop()!;
+      if (!open.length) inside.fill(1, start, i + 1);
+    }
+  }
+  const deleted = new Set<string>();
+  let offset = 0;
+  for (const [i, line] of lines.entries()) {
+    const body = bodies[i];
+    let kept = false;
+    let content = false;
+    // The marker may sit outside the span ("(b) [Text.]"); judge the text.
+    for (let j = line.label.length + 1; j < body.length; j++) {
+      if (!/[A-Za-z0-9]/.test(body[j])) continue;
+      content = true;
+      if (!inside[offset + j]) { kept = true; break; }
+    }
+    if (content && !kept) deleted.add(line.id);
+    offset += body.length + 1;
+  }
+  return deleted;
+}
+
 // Resolve dependencies from the physical outline, not by guessing a parent
 // id: lists can restart, and an unnumbered paragraph can introduce a list.
 // Index the whole bill, including exceptions beyond the writer's token limit.
@@ -85,6 +129,11 @@ export function evidenceGroups(lines: BillLine[], passages: ReadonlyMap<string, 
   const scopes = new Map<string, BillLine>();
   const exclusions = new Map<BillLine | undefined, string[]>();
   const threshold = /\bthis (act|section) (?:does not|shall not) apply to\b.*\b(?:less|more|greater) than$/i;
+  const leadIn = (p: BillLine) => p.text.endsWith(":") || threshold.test(p.text) || dangling(p);
+  // "Subsection (a) shall not include content that is:" qualifies a sibling.
+  const sibling = /^(?:[^.]{0,40}\.--)?\s*subsection \(([a-z]{1,2})\)\s+(?:does|shall) not (?:apply to|include)\b/i;
+  const siblingExclusions: [string, string][] = [];
+  const deleted = deletedIds(lines);
   const stack: BillLine[] = [];
   let section: BillLine | undefined;
   for (const line of lines) {
@@ -100,12 +149,14 @@ export function evidenceGroups(lines: BillLine[], passages: ReadonlyMap<string, 
       ids.push(line.id);
       exclusions.set(scope, ids);
     }
+    const target = line.kind === "sub" && line.depth === 1 ? sibling.exec(line.text) : null;
+    if (target) siblingExclusions.push([`${line.id.split("~")[0].replace(/-[^-]+$/, "")}-${target[1].toLowerCase()}`, line.id]);
     if (line.kind === "prose" && !line.paragraph && !line.id.includes(":def:")) continue;
     stack.length = line.depth;
     if (line.kind === "sub") {
       // A combined marker "(b)(1)" starts a new branch even if its
       // apparent depth would leave the previous "(a)" on the stack.
-      const leads = stack.filter((p) => (p.text.endsWith(":") || threshold.test(p.text)) && !boilerplate.test(p.text)
+      const leads = stack.filter((p) => leadIn(p) && !boilerplate.test(p.text)
         && (p.kind !== "sub" || line.id.startsWith(`${p.id.split("~")[0]}-`)));
       parents.set(line.id, leads.map((p) => p.id));
       for (const lead of leads) {
@@ -124,18 +175,21 @@ export function evidenceGroups(lines: BillLine[], passages: ReadonlyMap<string, 
     for (const id of selected) {
       const section = scopes.get(id);
       if (section) for (const exception of exclusions.get(section) ?? []) ids.add(exception);
+      for (const [scope, exception] of siblingExclusions) {
+        if (id.split("~")[0] === scope || id.startsWith(`${scope}-`)) ids.add(exception);
+      }
     }
     // Set iteration also visits newly required ids. A dependency outside
     // the available passages invalidates the entire group.
     for (const id of ids) {
       const line = passages.get(id);
-      if (!line || !substantive(line)) return [];
+      if (!line || !substantive(line) || deleted.has(id)) return [];
       for (const parent of parents.get(id) ?? []) ids.add(parent);
-      if (line.text.endsWith(":") || threshold.test(line.text)) {
-        const list = children.get(id) ?? [];
+      const list = children.get(id) ?? [];
+      if (line.text.endsWith(":") || threshold.test(line.text) || (list.length && dangling(line))) {
         // Keep cumulative tests and exclusion lists whole. A single duty
         // under "shall do all of the following" can stand with its lead-in.
-        if (/\b(?:all \w+ of the following conditions|unless all|does not apply to|shall not apply to)\b/i.test(line.text)) {
+        if (/\b(?:all \w+ of the following conditions|unless all|does not apply to|shall not apply to)\b/i.test(line.text) || sibling.test(line.text)) {
           for (const child of list) ids.add(child);
         }
         if (!list.some((child) => ids.has(child))) return [];

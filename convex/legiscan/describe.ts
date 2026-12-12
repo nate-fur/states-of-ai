@@ -3,7 +3,7 @@ import { callWithSchema } from "./openai";
 import { MAX_TEXT_CHARS, type BillStatus } from "./parse";
 import { citableIds, CURRENT_OUTLINE, parseBill, writerSource, type CitationVersion } from "../../src/lib/bill/parse";
 import {
-  evidenceGroups, highlightStats, substantive,
+  deletedIds, evidenceGroups, highlightStats, substantive,
   type CitedClaim, type HighlightStats, type Omission, type VerifiedClaim,
 } from "../../src/lib/bill/evidence";
 import { checkEvidence } from "./evidence";
@@ -132,7 +132,8 @@ Use a specific headline under eight words and one sentence of about 25 words. Le
 export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
   const citationVersion = CURRENT_OUTLINE;
   const lines = parseBill(input.text, citationVersion);
-  const source = writerSource(lines, MAX_TEXT_CHARS);
+  const deleted = deletedIds(lines);
+  const source = writerSource(lines, MAX_TEXT_CHARS, deleted);
   if (input.areas.length && source.structured && !source.ids.length) {
     throw new Error("No complete citation fits in the writer input");
   }
@@ -165,6 +166,12 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promis
     const omissions: Omission[] = [];
     if (!selection.groups.length) omissions.push({ reason: ids.length ? "no-selection" : "no-anchor", sectionIds: [] });
     for (const item of selection.groups) {
+      // Deleted lines are shown untagged; a model that copies one anyway
+      // loses that rule, not the bill.
+      if (Array.isArray(item.sectionIds) && item.sectionIds.some((id) => deleted.has(id))) {
+        omissions.push({ reason: "deleted-text", sectionIds: item.sectionIds });
+        continue;
+      }
       if (!Array.isArray(item.sectionIds) || !item.sectionIds.length || item.sectionIds.some((id) => !known.has(id))) {
         throw new Error(`Invalid evidence selection for ${key}`);
       }
@@ -225,6 +232,7 @@ export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bil
   const known = new Set(citableIds(lines));
   const passages = new Map(lines.filter((l) => known.has(l.id)).map((l) => [l.id, l]));
   const complete = evidenceGroups(lines, passages);
+  const deleted = deletedIds(lines);
   const candidates = new Map<CitedClaim, CitedClaim>();
   const skipped = new Map<CitedClaim, Omission>();
   const outlines = new Map<CitationVersion, Map<string, string>>();
@@ -241,7 +249,7 @@ export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bil
       }
       const sectionIds = complete(claim.sectionIds);
       if (sectionIds.length) candidates.set(claim, { ...claim, sectionIds });
-      else skipped.set(claim, { reason: "incomplete-group", sectionIds: claim.sectionIds });
+      else skipped.set(claim, { reason: claim.sectionIds.some((id) => deleted.has(id)) ? "deleted-text" : "incomplete-group", sectionIds: claim.sectionIds });
     }
   }
   const { accepted, rejected, calls } = await checkEvidence(ctx, [...candidates.values()], passages);

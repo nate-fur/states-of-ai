@@ -431,8 +431,9 @@ export function countText(text: string, lines: BillLine[] = parseBill(text)): Te
 
 /** Only offer citations for complete passages the writer actually received.
  * Don't infer ids from brackets in the underlying legislative text. */
-export function writerSource(lines: BillLine[], limit: number) {
-  const citable = new Set(citableIds(lines));
+/** `skip`: lines shown for context but never offered as citations. */
+export function writerSource(lines: BillLine[], limit: number, skip: ReadonlySet<string> = new Set()) {
+  const citable = new Set(citableIds(lines).filter((id) => !skip.has(id)));
   const ids: string[] = [];
   const parts: string[] = [];
   let remaining = limit;

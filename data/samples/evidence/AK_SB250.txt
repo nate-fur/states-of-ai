@@ -1,0 +1,176 @@
+SB0250B -1- CSSB 250(CRA)
+New Text Underlined [DELETED TEXT BRACKETED]
+34-LS1378\G
+CS FOR SENATE BILL NO. 250(CRA)
+IN THE LEGISLATURE OF THE STATE OF ALASKA
+THIRTY-FOURTH LEGISLATURE - SECOND SESSION
+BY THE SENATE COMMUNITY AND REGIONAL AFFAIRS COMMITTEE
+Offered: 4/22/26
+Referred: Labor & Commerce
+Sponsor(s): SENATOR TOBIN
+A BILL
+FOR AN ACT ENTITLED
+"An Act relating to data centers; and relating to utility service for data centers."1
+BE IT ENACTED BY THE LEGISLATURE OF THE STATE OF ALASKA:2
+* Section 1. AS 42.05.381 is amended by adding a new subsection to read:3
+(r) Costs incurred by an electric utility or gas utility that would not have been4
+incurred but for the utility furnishing service to a data center may not be included in5
+any rates or charges of the utility unless the rates or charges are designed to recover6
+those costs solely from the data center. During a rate proceeding, the portion of the7
+utility's revenue requirement associated with the costs to serve the data center shall be8
+assigned to the data center. In this subsection, "data center," "electric utility," and "gas9
+utility" have the meanings given in AS 42.05.435.10
+* Sec. 2. AS 42.05 is amended by adding a new section to read:11
+Sec. 42.05.435. Contracts for data centers. (a) An electric utility or gas12
+utility that furnishes service to a data center shall enter into a contract with the13
+customer for that service. The utility shall submit the proposed contract to the14
+commission. The commission shall review the contract terms and approve the contract15
+34-LS1378\G
+CSSB 250(CRA) -2- SB0250B
+New Text Underlined [DELETED TEXT BRACKETED]
+if the commission determines that the contract meets the requirements of this section.1
+Notwithstanding AS 42.05.371, the terms of an approved contract govern the terms2
+and conditions under which the utility offers its services and facilities to the data3
+center.4
+(b) A contract may not increase the risk of inadequate fuel supplies for any5
+public utility in the state, including utilities not party to the contract.6
+(c) The terms of a contract must include an accounting of all costs for7
+infrastructure primarily used by an electric utility or gas utility to furnish service to a8
+data center and directly assign those costs to the customer with the data center for the9
+duration of the contract. If an infrastructure component is primarily used to furnish10
+service to both the data center and other customers, the contract must specify the11
+portion of infrastructure costs to serve the data center and assign that portion to the12
+data center. If, during the contract period, an infrastructure component is no longer13
+primarily used to furnish service to the data center, the utility may submit a proposed14
+contract modification to the commission that includes evidence to support the15
+modification. The contract may provide for the utility to recover infrastructure costs16
+from the customer with a data center by the customer constructing the data center's17
+infrastructure, making contributions in aid of construction, or paying utility rates for18
+the data center with the costs included.19
+(d) Transmission infrastructure built specifically to serve a data center may20
+not initially be considered part of a backbone transmission system for the purpose of21
+allocating backbone transmission system costs under a nondiscriminatory open access22
+transmission tariff. If a review at the end of the contract term finds that the23
+transmission infrastructure is also used for other customers, the infrastructure may be24
+evaluated for consideration as part of a backbone transmission system. In this25
+subsection, "backbone transmission system" has the meaning given in AS 44.83.720.26
+(e) A contract must include a detailed analysis of all variable costs that will27
+change when an electric utility or gas utility furnishes service to a data center and28
+assign those costs directly to the data center using a separate customer-specific cost of29
+power adjustment or gas cost adjustment methodology. A contract must ensure that30
+furnishing service to a data center does not increase the cost of power adjustment or31
+34-LS1378\G
+SB0250B -3- CSSB 250(CRA)
+New Text Underlined [DELETED TEXT BRACKETED]
+gas cost adjustment for other customers.1
+(f) A contract must include a backup power and reliability plan that prioritizes2
+renewable generation, storage, and demand response, limits fossil fuel backup3
+generation to emergencies and testing, and ensures backup operations do not increase4
+emissions or effects to other customers. A contract must specify that a data center may5
+use diesel or other fossil fuel backup power only for a limited duration, which must be6
+reported annually to the commission, and may not shift fuel or reliability risk to other7
+customers when using backup power.8
+(g) If furnishing service to a data center will require an electric utility or gas9
+utility to incur capital investment costs in excess of $1,000,000, a contract must10
+require the data center to provide financial security to the utility. In the event the data11
+center fails to perform under the contract, the utility may immediately enforce the12
+financial security to recover outstanding costs. The financial security must13
+(1) be in a form acceptable to the utility;14
+(2) remain in effect for a term specified by the utility; and15
+(3) be in an amount that is sufficient, as determined by the utility, to16
+ensure full recovery of all of the utility's costs associated with furnishing service to the17
+data center.18
+(h) If geographically dispersed buildings, equipment, structures, and other19
+stationary infrastructure are used for the same purpose and owned or operated by the20
+same person, or by any person who controls, is controlled by, or is under common21
+control with the person, the commission may determine that the infrastructure is a22
+single facility for the purposes of this section.23
+(i) A municipality shall enter into a community benefit agreement with a24
+customer with a data center within the municipality before the commission approves25
+the contract between an electric utility or gas utility and the data center and before26
+construction of the data center begins. The municipality may address any community27
+benefits related to the data center in the agreement based on the municipality's unique28
+needs, including emergency response, local hire, and any other concerns and priorities29
+of the municipality. If the customer with a data center has not entered into a30
+community benefit agreement with the municipality before construction of the data31
+34-LS1378\G
+CSSB 250(CRA) -4- SB0250B
+New Text Underlined [DELETED TEXT BRACKETED]
+center begins, a municipality may file a civil lawsuit to obtain1
+(1) an injunction to stop construction of the data center or to prevent2
+the data center from operating; and3
+(2) any other appropriate relief.4
+(j) The community benefit agreement required under (i) of this section must5
+(1) require the customer with a data center to6
+(A) submit a waste heat recovery assessment to the7
+municipality that quantifies the potential recoverable heat when the data center8
+is fully built, identifies nearby potential users for waste heat, and describes the9
+practicability of implementing waste heat recovery, including technical10
+practicability and potential costs; and11
+(B) if the assessment determines that waste heat recovery is12
+practicable, implement the waste heat recovery in the assessment or13
+alternatively pay to the municipality an agreed-on amount that the municipality14
+shall use to fund local thermal projects;15
+(2) require the customer with a data center to submit a water usage16
+plan to the municipality that quantifies the data center's monthly water usage and17
+wastewater discharge and describes how the data center complies with all applicable18
+water quality requirements;19
+(3) address broadband interconnection costs necessary to serve the data20
+center; and21
+(4) require a digital equity contribution that must be used by the22
+customer with a data center to make digital infrastructure investments in or near the23
+municipality, with priority given to investing in infrastructure that reduces digital24
+divides in or near the municipality; digital infrastructure investments include building25
+conduit, dark fiber, and last-mile broadband in unserved or underserved areas and26
+supporting rural or low-income connectivity programs.27
+(k) A customer with a data center must file with the Department of28
+Environmental Conservation the end-of-life decommissioning and recycling plan29
+required under AS 46.03.125 before the commission may approve the contract.30
+(l) This section does not apply to a data center that consumes less than31
+34-LS1378\G
+SB0250B -5- CSSB 250(CRA)
+New Text Underlined [DELETED TEXT BRACKETED]
+(1) 15 megawatts of peak power demand from an electric utility; and1
+(2) 1,500,000,000 standard cubic feet of gas annually from a gas2
+utility.3
+(m) In this section,4
+(1) "contract" means a contract between an electric utility or gas utility5
+and a customer with a data center for the utility to furnish service to the data center;6
+(2) "data center" means a facility used to house computer systems and7
+associated components at which the primary function is the storage, management, and8
+dissemination of data;9
+(3) "electric utility" means a public utility that furnishes electrical10
+service;11
+(4) "facility" means all buildings, equipment, structures, and other12
+stationary infrastructure that are owned or operated by the same person, or by any13
+person who controls, is controlled by, or is under common control with the person, and14
+that are15
+(A) located on a single site or on contiguous or adjacent sites,16
+including sites with multiple metering points; or17
+(B) geographically dispersed, if the commission determines the18
+sites should be considered a single facility under (g) of this section;19
+(5) "gas utility" means a public utility that furnishes natural or20
+manufactured gas by transmission or distribution;21
+(6) "municipality" has the meaning given in AS 29.71.800.22
+* Sec. 3. AS 46.03 is amended by adding a new section to article 3 to read:23
+Sec. 46.03.125. Data center end-of-life decommissioning and recycling. (a)24
+A person who constructs a data center in the state shall file with the department an25
+end-of-life decommissioning and recycling plan. The plan must specify the actions the26
+person will take to27
+(1) systematically dismantle and remove equipment and infrastructure28
+from the data center when the data center is no longer in use;29
+(2) perform secure data destruction, equipment removal, asset30
+recovery, and site restoration related to the data center; and31
+34-LS1378\G
+CSSB 250(CRA) -6- SB0250B
+New Text Underlined [DELETED TEXT BRACKETED]
+(3) ensure regulatory compliance and environmental responsibility1
+when decommissioning the data center.2
+(b) The department may accept an end-of-life decommissioning and recycling3
+plan as filed or, if the department determines that the filed plan does not satisfy the4
+requirements of this section, may require the person to file a revised plan.5
+(c) This section does not apply to a data center that consumes less than6
+(1) 15 megawatts of peak power demand from an electric utility; and7
+(2) 1,500,000,000 standard cubic feet of gas annually from a gas8
+utility.9
+(d) In this section, "data center" has the meaning given in AS 42.05.435.10

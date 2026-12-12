@@ -3,7 +3,8 @@ import type { Doc } from "../convex/_generated/dataModel";
 import { reviewedCitations } from "../convex/legiscan/citationReviews";
 import { checkEvidence } from "../convex/legiscan/evidence";
 import { ask } from "../convex/legiscan/typesafe";
-import { evidenceGroups, evidenceIds } from "../src/lib/bill/evidence";
+import { readFileSync } from "node:fs";
+import { deletedIds, evidenceGroups, evidenceIds } from "../src/lib/bill/evidence";
 import { citableIds, parseBill, writerSource } from "../src/lib/bill/parse";
 import { foldPlan } from "../src/lib/bill/fold";
 
@@ -121,4 +122,57 @@ test("the judge sees only each claim's exact evidence and can veto a plausible w
   expect(Object.keys(questions)).toEqual(["support_0", "support_1"]);
   expect(questions.support_1.instructions).toMatchObject({ evidence: [passages.get("s3-a")!.text] });
   expect([...accepted.values()]).toEqual([{ ...claims[0], evidenceHash: expect.stringMatching(/^[a-f0-9]{64}$/) }]);
+});
+
+// Stored production texts of bills that came back empty in the December
+// 2026 trial (data/samples/evidence/README.md).
+function stored(bill: string) {
+  const lines = parseBill(readFileSync(new URL(`../data/samples/evidence/${bill}.txt`, import.meta.url), "utf8"));
+  const known = new Set(citableIds(lines));
+  return { lines, complete: evidenceGroups(lines, new Map(lines.filter((l) => known.has(l.id)).map((l) => [l.id, l]))) };
+}
+
+test("AK SB 250: a lead-in without a colon governs its items", () => {
+  const { complete } = stored("AK_SB250");
+  const exclusion = ["c42.05.435-l", "c42.05.435-l-1", "c42.05.435-l-2"];
+  // "The community benefit agreement ... must" / "(1) require the customer ... to" / "(A) submit ..."
+  expect(complete(["c42.05.435-j-1-A"])).toEqual(["c42.05.435-j", "c42.05.435-j-1", "c42.05.435-j-1-A", ...exclusion]);
+  expect(complete(["c42.05.435-g-2"])).toEqual(["c42.05.435-g", "c42.05.435-g-2", ...exclusion]);
+  // "The financial security must" cannot be highlighted without an item.
+  expect(complete(["c42.05.435-g"])).toEqual([]);
+  // A stand-alone duty is unchanged.
+  expect(complete(["c42.05.435-b"])).toEqual(["c42.05.435-b", ...exclusion]);
+  // Unnumbered lead-in after an empty "(a)": "The plan must specify the actions the person will take to"
+  expect(complete(["c46.03.125-a-1"])).toEqual([
+    "c46.03.125:p:1", "c46.03.125-a-1", "c46.03.125-c", "c46.03.125-c-1", "c46.03.125-c-2",
+  ]);
+});
+
+test("PA SB 806: a subsection's exceptions travel with it, not with its neighbors", () => {
+  const { complete } = stored("PA_SB806");
+  expect(complete(["s4-a", "s4-a-1"])).toEqual(["s4-a", "s4-a-1", "s4-b", "s4-b-1", "s4-b-2", "s4-b-3"]);
+  expect(complete(["s4-c"])).toEqual(["s4-c"]);
+  expect(complete(["s5-c-1"])).toEqual(["s5-c", "s5-c-1"]);
+});
+
+test("PA SB 1344: the bracketed repealed article is never offered or cited", () => {
+  const { lines, complete } = stored("PA_SB1344");
+  const deleted = deletedIds(lines);
+  expect(deleted.has("c2911_D-a")).toBe(true);
+  expect(deleted.has("c2942_D-c")).toBe(true);
+  expect(complete(["c2911_D-a"])).toEqual([]);
+  expect(complete(["c3003.26-b", "c3003.26-b-1"])).toEqual(["c3003.26-b", "c3003.26-b-1"]);
+  const offered = writerSource(lines, 1e6, deleted).ids;
+  expect(offered.filter((id) => id.endsWith("_D") || id.includes("_D-") || id.includes("_D:"))).toEqual([]);
+  expect(offered).toContain("c3003.26-d");
+  // AK prints "[DELETED TEXT BRACKETED]" in page headers; nothing operative is deleted there.
+  expect(deletedIds(stored("AK_SB250").lines).size).toBe(0);
+});
+
+test("only lines wholly inside a matched bracket are deleted", () => {
+  const lines = parseBill(`Section 1. Duties.
+(a) The agency [shall] MAY publish a report.
+(b) [The agency shall audit vendors.]
+(c) The agency shall consult [the public.`);
+  expect([...deletedIds(lines)]).toEqual(["s1-b"]);
 });
