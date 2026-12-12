@@ -19,8 +19,7 @@ vi.mock("@/lib/convex", () => ({ convexUrl: () => "test", convexQuery: query }))
 const modules = import.meta.glob("../convex/**/*.ts");
 const bills = [
   { externalId: "2100942", session: "2025-2026 Regular Session", status: "enacted" },
-  // Synthetic second session with the same display number.
-  { externalId: "9999999", session: "2027-2028 Regular Session", status: "proposed" },
+  { externalId: "1559219", session: "2021-2022 Session", status: "proposed" },
 ] as const;
 const ca = {
   ...getState("CA")!,
@@ -56,6 +55,20 @@ test("detail joins the correct session, rejects cross-state IDs and fails closed
   expect(await t.query(api.bills.detail, legacy)).toBeNull();
   expect(await t.query(api.bills.detail, { state: "TX", externalId: "2100942" })).toBeNull();
   expect(await t.query(api.bills.detail, { ...legacy, externalId: "2100942" })).toBeNull();
+});
+
+test("detail withholds the wrong revision until a partial write is reconciled", async () => {
+  const t = convexTest(schema, modules);
+  const ref = { state: "CA", externalId: "2100942" };
+  await t.run(async (ctx) => {
+    await ctx.db.insert("bills", {
+      ...ref, number: "AB 1651", session: bills[0].session, status: "enacted", title: "Test",
+      date: "2026-08-22", url: "", shortTitle: "", gist: "", regulationAreas: [], textHash: "old", changeHash: "",
+    });
+    const storageId = await ctx.storage.store(new Blob(["revised"]));
+    await ctx.db.insert("billTexts", { ...ref, storageId, mime: "text/html", chars: 7, textHash: "new" });
+  });
+  expect((await t.query(api.bills.detail, ref))?.text).toBeNull();
 });
 
 test("the API reserves numeric paths for IDs and never serves a mismatched response", async () => {
@@ -103,7 +116,7 @@ test("map restores the right bill from either the bill rail or its policy area",
     expect(billLabel({ number: "AB 1651", session })).toContain(session);
   }
   const diff = buildDiff(ca, { ...getState("UT")!, bills: [] });
-  expect(diff.bills.map((b) => b.externalId)).toEqual(["2100942", "9999999"]);
+  expect(diff.bills.map((b) => b.externalId)).toEqual(["2100942", "1559219"]);
 });
 
 test("legacy map links only resolve a unique bill and area readers require membership", () => {
@@ -130,5 +143,5 @@ test("panel and reader share requests by ID, never by display number", async () 
     expect((await pending)?.bill.externalId).toBe(externalId);
   }
   expect(await fetchBillDetail("CA:AB 1651")).toBeNull();
-  expect(request.mock.calls).toEqual([["/api/bill/CA/2100942"], ["/api/bill/CA/9999999"]]);
+  expect(request.mock.calls).toEqual([["/api/bill/CA/2100942"], ["/api/bill/CA/1559219"]]);
 });

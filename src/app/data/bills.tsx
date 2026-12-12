@@ -83,7 +83,7 @@ export function Bills({ rows, areas }: { rows: BillRow[]; areas: { key: string; 
           b.gist ?? "",
           b.status,
           b.date,
-          b.regulationAreas.join(", "),
+          b.regulationAreas.join(", ") || "Outside current rubrics",
           <a key="source" href={b.url} target="_blank" rel="noreferrer" className="text-ink underline">
             LegiScan
           </a>,

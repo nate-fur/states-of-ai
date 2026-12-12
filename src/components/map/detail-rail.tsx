@@ -119,6 +119,9 @@ export function DetailRail({
                 <span>Policies</span>
                 <span>{data.buckets.length}</span>
               </div>
+              {data.buckets.length === 0 && (
+                <p className="py-3 text-[15px] text-mute">Outside the current policy rubrics. Not counted in state grades.</p>
+              )}
               {data.buckets.map((t) => {
                 const rows = bill?.regulationAreas.find((a) => a.regulationArea === t.k)?.takeaways ?? [];
                 const count = rows.length || t.takeaways;

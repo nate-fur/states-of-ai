@@ -37,13 +37,15 @@ export const detail = query({
       .query("billRegulationAreas")
       .withIndex("by_external_id", (q) => q.eq("externalId", bill.externalId))
       .filter((q) => q.eq(q.field("state"), state))
+      .filter((q) => q.eq(q.field("textHash"), bill.textHash))
       .collect();
     const textRow = await ctx.db
       .query("billTexts")
       .withIndex("by_external_id", (q) => q.eq("externalId", bill.externalId))
       .filter((q) => q.eq(q.field("state"), state))
       .unique();
-    const url = textRow ? await ctx.storage.getUrl(textRow.storageId) : null;
+    // Legacy partial writes may point to a newer revision than the citations.
+    const url = textRow?.textHash === bill.textHash ? await ctx.storage.getUrl(textRow.storageId) : null;
 
     return {
       bill,

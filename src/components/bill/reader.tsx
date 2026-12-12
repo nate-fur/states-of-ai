@@ -204,10 +204,11 @@ export function BillReader({
   const statusText = billRec ? `${billRec.status} · ${billRec.date}` : "";
   const url = billRec?.url ?? mapBill?.url;
   const provenance = ["Text from LegiScan", data?.textInfo?.textType, data?.textInfo?.textDate].filter(Boolean).join(" · ");
-  const hint =
-    active === null
-      ? "Select a takeaway to see every place the bill supports it."
-      : "Everything the takeaway doesn't cite is folded. Expand a fold to read around it, or press Esc to clear.";
+  const hint = billRec && billRec.regulationAreas.length === 0
+    ? "This bill falls outside the current policy rubrics and does not affect the state’s grades."
+    : active !== null
+      ? "Everything the takeaway doesn't cite is folded. Expand a fold to read around it, or press Esc to clear."
+      : T.length ? "Select a takeaway to see every place the bill supports it." : null;
 
   const renderLine = (l: BillLine, i: number) => {
     const top = l.kind === "section" || l.kind === "act" || l.kind === "chapter";
@@ -434,7 +435,7 @@ export function BillReader({
               </div>
             );
           })}
-          <div className="px-7 pt-4 font-map-mono text-[11px] leading-[1.5] text-dim">{hint}</div>
+          {hint && <div className="px-7 pt-4 font-map-mono text-[11px] leading-[1.5] text-dim">{hint}</div>}
         </div>
 
         {/* Text column */}

@@ -45,7 +45,7 @@ for (const a of areas) perArea[a.key] = { agree: 0, added: 0, removed: 0 };
 const started = Date.now();
 
 for (const b of bills) {
-  const detail = (await client.query(anyApi.bills.detail, { state: b.state, number: b.number })) as Detail;
+  const detail = (await client.query(anyApi.bills.detail, { state: b.state, externalId: b.externalId })) as Detail;
   if (!detail?.text) {
     console.log(`skip ${b.state} ${b.number}: no stored text`);
     continue;
