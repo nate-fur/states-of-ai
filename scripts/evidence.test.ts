@@ -1,0 +1,90 @@
+import { expect, test, vi } from "vitest";
+import type { Doc } from "../convex/_generated/dataModel";
+import { reviewedCitations } from "../convex/legiscan/citationReviews";
+import { checkEvidence } from "../convex/legiscan/evidence";
+import { ask } from "../convex/legiscan/typesafe";
+import { evidenceIds } from "../src/lib/bill/evidence";
+import { citableIds, parseBill, writerSource } from "../src/lib/bill/parse";
+import { foldPlan } from "../src/lib/bill/fold";
+
+vi.mock("../convex/legiscan/typesafe", () => ({ ask: vi.fn() }));
+
+// KS SB 51, introduced PDF, p. 5. An existing id for the next section
+// used to pass validation even though none of the terms appear there.
+const draft = `New Section 1. Definitions.
+(a) "Secretary" means the secretary of commerce.
+New Sec. 3. (a) On and after July 1, 2025, a qualified firm that meets
+the requirements of section 2 may be eligible for a sales tax exemption.
+(b) The sales tax exemption shall be valid:
+(1) For 15 years after the date of commencement of operations for
+qualified firms making an investment of at least $250,000,000 in a
+qualified data center;
+(2) for 30 years after the date of commencement of operations for
+qualified firms making an investment of at least $500,000,000 in a
+qualified data center; or
+(3) for 60 years after the date of commencement of operations for
+qualified firms making an investment of at least $1,000,000,000 in a
+qualified data center.
+Sec. 4. K.S.A. 2024 Supp. 79-3606 is hereby amended to read as
+follows: 79-3606. The following shall be exempt from the tax imposed by this act:`;
+const claim = {
+  title: "Exemption length scales with investment",
+  text: "Exemption terms: 15 years for $250M investment, 30 years for $500M, and 60 years for $1B.",
+  sectionIds: ["s4"],
+};
+const lines = parseBill(draft);
+const passages = new Map(lines.map((l) => [l.id, l]));
+
+test("the Kansas takeaway highlights the schedule in the displayed draft, not the amendment heading", () => {
+  const titles = [
+    "Must meet big investment and jobs test", "Construction, equipment and labor exempt",
+    claim.title, "Secretary certification and agreement required", "Audits, reporting and recapture powers",
+  ];
+  const row = {
+    state: "KS", externalId: "1931363", textHash: "389aa47cae0eaacbab6d6a8a1e712b88", regulationArea: "dc",
+    takeaways: titles.map((title) => title === claim.title ? claim : { title, text: title, sectionIds: ["s4-z-xxxx"] }),
+  } as Doc<"billRegulationAreas">;
+  const result = reviewedCitations(row);
+  expect(result.citationVersion).toBe(3);
+  expect(reviewedCitations({ ...row, textHash: "different" }).takeaways[2]).toEqual(claim);
+  expect(citableIds(parseBill(draft, 2))).not.toContain("s3-b-1");
+  expect(passages.get("s3-a")?.text).toContain("may be eligible");
+  expect(evidenceIds(claim, passages)).toEqual([]);
+  const ids = evidenceIds(result.takeaways[2], passages);
+  expect(ids).toEqual(["s3-b", "s3-b-1", "s3-b-2", "s3-b-3"]);
+  expect(writerSource(lines, 4000).ids).toEqual(expect.arrayContaining(ids));
+  const positions = ids.map((id) => lines.findIndex((l) => l.id === id));
+  const windows = foldPlan(lines, positions, {});
+  for (const i of positions) expect(windows.some((w) => w.kind === "lines" && w.from <= i && i <= w.to)).toBe(true);
+  expect(evidenceIds({ ...claim, sectionIds: ids.slice(0, -1) }, passages)).toEqual([]);
+});
+
+test.each([
+  ["The operator shall report within thirty (30) days.", "Report within 30 days.", true],
+  ["The operator shall report within 30 months.", "Report within 30 days.", false],
+  ["Fees are $5,000 per violation.", "Fees are $50,000 per violation.", false],
+  ["The tax rate is 5 percent.", "Tax rate is 5%.", true],
+  ["The tax rate is 5 percent.", "Tax rate is 6%.", false],
+  ["The board shall publish its meeting schedule.", "Operators must audit privacy controls.", false],
+  ["Privacy controls are hereby amended to read as follows:", "Operators must audit privacy controls.", false],
+])("screens the passage %s against %s", (body, text, matches) => {
+  const [line] = parseBill(`Sec. 1. ${body}`);
+  expect(evidenceIds({ title: "", text, sectionIds: ["s1"] }, new Map([["s1", line]]))).toEqual(matches ? ["s1"] : []);
+});
+
+test("the judge sees only each claim's exact evidence and can veto a plausible word match", async () => {
+  const claims = [
+    { ...claim, sectionIds: ["s3-b", "s3-b-1", "s3-b-2", "s3-b-3"] },
+    { title: "No sales tax exemption", text: "A qualified firm is never eligible for a sales tax exemption.", sectionIds: ["s3-a"] },
+    { ...claim },
+  ];
+  vi.mocked(ask).mockResolvedValueOnce({
+    model: "test", usage: { input_tokens: 0, output_tokens: 0 },
+    answers: { support_0: { type: "noul", noul: 0.96 }, support_1: { type: "noul", noul: 0.15 } },
+  });
+  expect(await checkEvidence({} as Parameters<typeof ask>[0], claims, passages)).toBe(1);
+  const { questions } = vi.mocked(ask).mock.calls[0][1];
+  expect(Object.keys(questions)).toEqual(["support_0", "support_1"]);
+  expect(questions.support_1.instructions).toMatchObject({ evidence: [passages.get("s3-a")!.text] });
+  expect(claims.map((c) => c.sectionIds.length)).toEqual([4, 0, 0]);
+});

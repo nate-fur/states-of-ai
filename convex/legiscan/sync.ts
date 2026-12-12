@@ -326,6 +326,7 @@ async function runBatch(ctx: ActionCtx, args: BatchArgs): Promise<BatchResult> {
           continue;
         }
         c.openaiCalls++;
+        c.typesafeCalls += prose.evidenceCalls;
         await ctx.runMutation(internal.legiscan.db.upsertBill, {
           ...meta, state, status, text: stored, textHash: doc.text_hash, relevance: tags.relevance,
           shortTitle: prose.shortTitle,

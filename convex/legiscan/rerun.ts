@@ -179,6 +179,7 @@ export const batch = internalAction({
         const tagged = keys.map((k) => areas.find((a) => a.key === k)).filter((a): a is Area => Boolean(a));
         const prose = await describeBill(ctx, { ...input, areas: tagged });
         c.openaiCalls++;
+        c.typesafeCalls += prose.evidenceCalls;
         c.described++;
         await ctx.runMutation(internal.legiscan.db.saveClassification, {
           externalId: bill.externalId,

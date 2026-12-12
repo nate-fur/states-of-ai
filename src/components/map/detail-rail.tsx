@@ -185,7 +185,7 @@ export function DetailRail({
                                     style={{ transition: "border-color .2s ease" }}
                                   >
                                     <span className="font-map-serif text-[15px] leading-[1.3]">{k.title}</span>
-                                    {citation && <span className="font-map-mono text-[11px] text-dim">{citation}</span>}
+                                    <span className="font-map-mono text-[11px] text-mute">{citation || "No confirmed passage"}</span>
                                   </button>
                                 );
                               })

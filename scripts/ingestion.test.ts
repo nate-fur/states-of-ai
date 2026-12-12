@@ -27,7 +27,7 @@ afterEach(() => {
 
 // Exercise the real actions, parsing, storage, and mutations, mocking only providers.
 function providers() {
-  const options = { tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-a"] };
+  const options = { tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-a"], support: 0.98 };
   const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     const target = new URL(url);
@@ -43,6 +43,9 @@ function providers() {
     }
     const body = JSON.parse(String(init.body));
     if (target.hostname === "api.typesafe.ai") {
+      if (body.questions.support_0) {
+        return Response.json({ answers: { support_0: { type: "noul", noul: options.support } } });
+      }
       const level = { probabilities: { "2": 1 }, confidence: 1 };
       const answers = body.questions.tier
         ? { tier: level, bill_0: level }
@@ -86,6 +89,26 @@ test("a failed grade retries after the bill's hash is already saved and updates 
   const ca = await t.run((ctx) => ctx.db.query("states").withIndex("by_code", (q) => q.eq("code", state)).unique());
   expect(ca?.aiRegulation?.summary).toBe(`1 of ${AREAS.length} areas graded.`);
   expect(ca?.verifiedAt).toBeUndefined();
+});
+
+test("a resolvable but unsupported claim loses its highlight, not the bill", async () => {
+  const t = create();
+  providers().support = 0.1;
+  await t.mutation(internal.seed.fixtures, {});
+  const result = await t.action(sync.syncState, { state });
+  expect(result.batch?.counts.saved).toBe(1);
+  const area = await t.run((ctx) => ctx.db.query("billRegulationAreas").unique());
+  expect(area?.takeaways).toEqual([{ title: "Report AI", text: "Disclose AI use.", sectionIds: [] }]);
+});
+
+test("an invalid evidence response cannot publish unchecked highlights", async () => {
+  const t = create();
+  providers().support = 1.2;
+  await t.mutation(internal.seed.fixtures, {});
+  const result = await t.action(sync.syncState, { state });
+  expect(result.batch?.counts.errors[0]).toContain("Invalid evidence check");
+  expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [externalId], grades: [] });
+  expect(await t.run((ctx) => ctx.db.query("bills").unique())).toBeNull();
 });
 
 test("writer failure preserves the old text and retries even after a session rolls over", async () => {

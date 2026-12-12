@@ -72,9 +72,15 @@ flowchart TD
 
 The writer and reader use the same outline for a given text hash and `billRegulationAreas.citationVersion`. New annotations use version 2, which distinguishes bare letters from nested parenthesized letters (`4. a. (1) (c)` → `s4-a-1-c`), joins wrapped subsection references and labels definitions. Repeated ids get occurrence suffixes on **all** matches (`s1-a~1`, `s1-a~2`). An unsuffixed legacy id never selects an arbitrary match.
 
-Only complete provisions included in the writer input are eligible. A missing or unknown citation on a structured takeaway fails the write and leaves it queued. Text without citable structure may have uncited takeaways. These checks verify targets, not whether a claim follows from them. Compare the highlighted language, including deadlines and exceptions, to the claim before treating it as reviewed.
+For documents with `New Sec.` / `New Section` headings, new writes use version 3. This keeps the numbered paragraphs under their actual parent without changing the meaning of old links.
 
-Existing annotations without a version retain the old outline. The web API withholds unresolved targets and the reader marks them unavailable. `convex/legiscan/citationReviews.ts` supplies reviewed targets for the two affected NJ chaptered revisions (A 4015 and S 3379) on read; it does not change grades, rewrite storage or call providers. A different hash or a new description bypasses these corrections. For other legacy rows, review the text before using a targeted `redescribe` (below); this regenerates claims and can change grades.
+Only complete provisions included in the writer input are eligible. A missing or unknown citation on a structured takeaway fails the write and leaves it queued. Text without citable structure may have uncited takeaways.
+
+The writer and the web bill-detail loader also screen the **highlighted bodies**, excluding labels and surrounding text. The local screen rejects incomplete sets, removes empty and amendment headings, and checks topical overlap and explicit amounts, percentages and durations. It applies to existing records without a rewrite or any model calls on page views. It can miss paraphrases or let through a contradiction; it's a negative filter, not proof of support.
+
+For new descriptions only, Jev independently checks each remaining claim against its own passages. Questions are batched under the existing TypeSafe cap (40k characters per batch, usually one request per annotated bill). Support below 0.8 or evidence too large to check intact clears the highlight, not the takeaway. Invalid responses or provider errors fail the write. The reader shows the whole document with “No confirmed passage” when nothing qualifies. Neither check establishes that the document is the final legislative version.
+
+Existing annotations without a version retain the old outline. `convex/legiscan/citationReviews.ts` supplies reviewed targets for two NJ chaptered revisions (A 4015 and S 3379) and the KS SB 51 **introduced** text on read; it does not change grades, rewrite storage or call providers. A different hash or version bypasses these corrections. For other legacy rows, review the text before using a targeted `redescribe` (below); this regenerates claims and can change grades.
 
 ### Monitoring and recovery
 
@@ -109,7 +115,7 @@ npx convex run legiscan/sync:syncState '{"state":"CA","queuedOnly":true,"maxTota
 ### Re-running the agents without LegiScan, from the stored texts
 
 - `reclassify` re-runs the classifier (Jev) on every saved bill, or one state's, or a list of ids. Bills that no longer pass are dropped. Bills whose areas changed are handed to the writer again, since summaries and takeaways are per area; bills whose areas stayed the same keep their text and only get fresh probabilities. Touched areas are re-tiered. Use it after changing an area's description or rubric, or the thresholds. Cost: one Jev call per text part, OpenAI calls only where tags moved.
-- `redescribe` re-runs the writer on saved bills without changing their tags, then re-tiers their areas. Use it after changing the writing prompt or the generative model. Cost: one OpenAI call per bill.
+- `redescribe` re-runs the writer on saved bills without changing their tags, then re-tiers their areas. Use it after changing the writing prompt or the generative model. Cost: one OpenAI call per bill plus Jev evidence checks and re-tiering.
 - `retier` re-runs the tier agent (Jev, plus one note per area from the writer) for every graded area and rescores. Use it after changing a rubric.
 
 ```

@@ -1,7 +1,8 @@
 import type { ActionCtx } from "../_generated/server";
 import { callWithSchema, type ContentPart } from "./openai";
 import { MAX_TEXT_CHARS, type BillStatus } from "./parse";
-import { parseBill, writerSource } from "../../src/lib/bill/parse";
+import { outlineVersion, parseBill, writerSource } from "../../src/lib/bill/parse";
+import { checkEvidence } from "./evidence";
 import type { Area } from "./classify";
 import type { TierBill } from "./tier";
 
@@ -14,7 +15,7 @@ import type { TierBill } from "./tier";
 
 export type Takeaway = { title: string; text: string; sectionIds: string[] };
 
-export type AreaText = { key: string; summary: string; takeaways: Takeaway[]; citationVersion: 2 };
+export type AreaText = { key: string; summary: string; takeaways: Takeaway[]; citationVersion: 2 | 3 };
 
 export type DescribeInput = {
   state: string;
@@ -30,6 +31,7 @@ export type DescribeResult = {
   shortTitle: string;
   gist: string;
   regulationAreas: AreaText[];
+  evidenceCalls: number;
 };
 
 function schema(areas: Area[], ids: string[]) {
@@ -142,7 +144,7 @@ const EXAMPLE = {
 function systemPrompt(areas: Area[], structured: boolean): string {
   const list = areas.map((c) => `- ${c.key}: ${c.label}. ${c.description}`).join("\n");
   const citing = structured
-    ? `Citable provisions start with ids in [brackets]. For each takeaway, cite the narrowest provisions supporting every claim, including exceptions and deadlines. Copy ids exactly, including any ~ suffix. Omit claims without supporting passages.`
+    ? `Citable provisions start with ids in [brackets]. Each id covers only that line, not its children. Cite the narrowest passages that, read alone together, support the title and every material claim, including amounts, exceptions and deadlines. Never cite an empty heading or amendment lead-in. Cite the numbered items with the actual rules. Copy ids exactly, including any ~ suffix. Omit claims without supporting passages.`
     : `This text has no usable section structure. Leave sectionIds empty.`;
   return `You annotate US state bills for a map of state AI policy. Readers are not lawyers.
 
@@ -176,7 +178,9 @@ type RawDescription = {
 };
 
 export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
-  const { text, ids, structured } = writerSource(parseBill(input.text), MAX_TEXT_CHARS);
+  const citationVersion = outlineVersion(input.text);
+  const lines = parseBill(input.text, citationVersion);
+  const { text, ids, structured } = writerSource(lines, MAX_TEXT_CHARS);
   if (input.areas.length && structured && !ids.length) {
     throw new Error("No complete citation fits in the writer input");
   }
@@ -200,7 +204,7 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promis
     }
     return {
       key: a.key,
-      citationVersion: 2,
+      citationVersion,
       summary: area.summary.trim(),
       takeaways: area.takeaways.map((t) => {
         if (!t.title?.trim() || !t.text?.trim() || !Array.isArray(t.sectionIds)
@@ -211,10 +215,13 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promis
       }),
     };
   });
+  const evidenceCalls = await checkEvidence(ctx, regulationAreas.flatMap((a) => a.takeaways),
+    new Map(lines.filter((l) => known.has(l.id)).map((l) => [l.id, l])));
   return {
     shortTitle: (result.shortTitle ?? "").trim(),
     gist: (result.gist ?? "").trim(),
     regulationAreas,
+    evidenceCalls,
   };
 }
 
