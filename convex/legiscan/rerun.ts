@@ -151,7 +151,8 @@ export const batch = internalAction({
               externalId: bill.externalId,
               state,
               changeHash: bill.changeHash,
-            reason: "not about AI (reclassify)",
+              reason: "not about AI (reclassify)",
+              reclassify: true,
             });
             bill.regulationAreas.forEach((k) => touched.add(k));
             c.dropped++;

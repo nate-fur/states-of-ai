@@ -122,16 +122,21 @@ async function saveText(ctx: MutationCtx, row: typeof textRow.type) {
 
 /** Delete, remember the rejection and retire the work item in one transaction. */
 export const rememberSkip = internalMutation({
-  args: { externalId: v.string(), state: v.string(), changeHash: v.string(), reason: v.string(), text: v.optional(textRow) },
-  handler: async (ctx, { text, ...skip }) => {
+  args: {
+    externalId: v.string(), state: v.string(), changeHash: v.string(), reason: v.string(),
+    text: v.optional(textRow), reclassify: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { text, reclassify, ...skip }) => {
     const bill = await findBill(ctx, skip.externalId);
+    if (reclassify && bill?.changeHash !== skip.changeHash) throw new Error("Bill changed during reclassification");
     if (bill) {
       await invalidate(ctx, bill.state, bill.regulationAreas);
       await ctx.db.delete(bill._id);
       await replaceBillAreas(ctx, { ...bill, regulationAreas: [] });
     }
     if (text) await saveText(ctx, text);
-    await acknowledgeBill(ctx, skip.externalId);
+    // A reclassification only read the stored bill, not the revision waiting in the queue.
+    if (!reclassify) await acknowledgeBill(ctx, skip.externalId);
     const existing = await findSkip(ctx, skip.externalId);
     if (existing) await ctx.db.replace(existing._id, skip);
     else await ctx.db.insert("legiscanSkips", skip);
@@ -176,8 +181,8 @@ export const billsWithText = internalQuery({
         relevance: b.relevance,
         probabilities,
         changeHash: b.changeHash,
-        textHash: t?.textHash ?? b.textHash,
-        storageId: t?.storageId ?? null,
+        textHash: b.textHash,
+        storageId: t?.textHash === b.textHash ? t.storageId : null,
       });
     }
     return out;
