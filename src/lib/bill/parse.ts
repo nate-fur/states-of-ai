@@ -9,13 +9,13 @@
 // pure function of the text and citation version. Keep the old outline for
 // existing annotations: a reused id must never silently change its meaning.
 
-export type CitationVersion = 1 | 2 | 3 | 4;
+export type CitationVersion = 1 | 2 | 3 | 4 | 5;
 
 // Kansas uses “New Sec.” alongside ordinary “Sec.”. Recognizing a new
 // parent changes descendant ids, so never reinterpret a saved v1/v2 link.
 const NEW_ACT = /^New (Sec\.|Section)\s*(\d+)\.(?!\d)\s*(.*)$/;
 
-export const CURRENT_OUTLINE = 4;
+export const CURRENT_OUTLINE = 5;
 
 export type LineKind = "act" | "chapter" | "section" | "sub" | "prose";
 
@@ -56,7 +56,7 @@ const JUNK = [
 
 function isMarker(line: string, version: CitationVersion): boolean {
   return ACT.test(line) || CHAPTER.test(line) || SECTION.test(line) || LEAD.test(line) || NUM.test(line)
-    || (version === 4 && (CAPITAL.test(line) || SUBDIVISION.test(line)));
+    || (version >= 4 && (CAPITAL.test(line) || SUBDIVISION.test(line)));
 }
 
 const ENTITIES: Record<string, string> = {
@@ -119,6 +119,18 @@ function cleanLayout(raw: string): string {
     .replace(/^1\r?\n2\r?\n3\r?\n(?:\d{1,2}\r?\n){10,}/gm, "");
 }
 
+const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+
+/** The number a line ends with when spelled out ("within thirty", "forty-five"). */
+function spelled(line: string): number | undefined {
+  const m = /\b(?:(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s](one|two|three|four|five|six|seven|eight|nine))?|(\w+))$/i.exec(line);
+  if (!m) return undefined;
+  if (m[1]) return (TENS.indexOf(m[1].toLowerCase()) + 2) * 10 + (m[2] ? ONES.indexOf(m[2].toLowerCase()) : 0);
+  const i = ONES.indexOf(m[3]!.toLowerCase());
+  return i >= 0 ? i : undefined;
+}
+
 /**
  * Re-join lines that a text conversion split apart, so each provision is one
  * line as the parser expects:
@@ -135,7 +147,9 @@ export function reflow(raw: string, version: CitationVersion = CURRENT_OUTLINE):
   const source = version >= 3
     ? raw.replace(/^1\r?\n2\r?\n3\r?\n(?:\d{1,2}\r?\n){20,60}(?:SB|HB) \d+ \d+\r?$/gm, "")
     : raw;
-  for (const line of normalize(version === 4 ? cleanLayout(source) : source)) {
+  for (const raw5 of normalize(version >= 4 ? cleanLayout(source) : source)) {
+    // Alaska marks bill sections "* Section 1." / "* Sec. 2.", v5+.
+    const line = version >= 5 ? raw5.replace(/^\* (?=(?:Section|Sec\.) \d+\.)/, "") : raw5;
     if (version >= 3 && NEW_ACT.test(line)) {
       // Keep the prefix until after reflow: unlike a standalone Sec. heading,
       // the rest of this line may be a wrapped first subdivision.
@@ -146,6 +160,12 @@ export function reflow(raw: string, version: CitationVersion = CURRENT_OUTLINE):
     if (prev !== undefined) {
       // “... section 2(c) and” / “(g), and amendments thereto.”
       if (version >= 3 && /\)\s+(?:and|or)$/i.test(prev) && /^\([a-z]\),/.test(line)) {
+        out[out.length - 1] = prev + " " + line;
+        continue;
+      }
+      // "within thirty" + "(30) days": the numeral restates the word, v5+.
+      const restated = version >= 5 ? /^\((\d{1,3})\)\s/.exec(line) : null;
+      if (restated && spelled(prev) === Number(restated[1])) {
         out[out.length - 1] = prev + " " + line;
         continue;
       }
@@ -213,7 +233,7 @@ export function parseBill(raw: string, version: CitationVersion = CURRENT_OUTLIN
     if (m.bare) {
       if (l.startsWith("subd")) return "subdivision";
       if (/^\d+$/.test(l)) return "num-bare";
-      if (version === 4 && /^[A-Z]$/.test(l) && (!/^[IVX]$/.test(l) || order.includes("capital-bare"))) return "capital-bare";
+      if (version >= 4 && /^[A-Z]$/.test(l) && (!/^[IVX]$/.test(l) || order.includes("capital-bare"))) return "capital-bare";
       if (/^[IVX]+$/.test(l)) return "roman-upper";
       // "4. a. (1) (c)" has four levels, not two sibling letters.
       return version !== 1 ? "alpha-bare" : "alpha-lower";
@@ -266,7 +286,7 @@ export function parseBill(raw: string, version: CitationVersion = CURRENT_OUTLIN
     let m: RegExpMatchArray | null;
     for (;;) {
       if ((m = rest.match(LEAD))) subs.push({ s: m[1]!, bare: false });
-      else if ((m = rest.match(NUM) ?? (version === 4 ? rest.match(CAPITAL) : null))) subs.push({ s: m[1]!, bare: true });
+      else if ((m = rest.match(NUM) ?? (version >= 4 ? rest.match(CAPITAL) : null))) subs.push({ s: m[1]!, bare: true });
       else break;
       rest = rest.slice(m[0].length);
     }
@@ -341,7 +361,7 @@ export function parseBill(raw: string, version: CitationVersion = CURRENT_OUTLIN
       else if (head && body) out.push({ id: sec + "-p", kind: "prose", depth: 0, label: "", text: body });
       continue;
     }
-    if (version === 4 && (m = line.match(SUBDIVISION))) {
+    if (version >= 4 && (m = line.match(SUBDIVISION))) {
       reset();
       const { id, depth } = subId([{ s: `subd${m[2]}`, bare: true }]);
       const { head, rest } = splitHeading(m[3]!);
@@ -350,7 +370,7 @@ export function parseBill(raw: string, version: CitationVersion = CURRENT_OUTLIN
       if (subs.length) pushSub(subs, body);
       continue;
     }
-    if (LEAD.test(line) || NUM.test(line) || (version === 4 && CAPITAL.test(line))) {
+    if (LEAD.test(line) || NUM.test(line) || (version >= 4 && CAPITAL.test(line))) {
       const { subs, rest } = leads(line);
       pushSub(subs, rest);
       continue;
@@ -386,7 +406,7 @@ export function parseBill(raw: string, version: CitationVersion = CURRENT_OUTLIN
       const term = /^(?:An? |The )?["“]([^"”]{1,80})["”] (?:means|includes|does not include|is defined as)\b/i.exec(l.text);
       const slug = term?.[1]?.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
       if (slug) l.id = `${parent}:def:${slug}`;
-      else if (version === 4 && /:$|\b(?:shall|must|may|prohibited|required|applies|does not apply)\b/i.test(l.text)) {
+      else if (version >= 4 && /:$|\b(?:shall|must|may|prohibited|required|applies|does not apply)\b/i.test(l.text)) {
         l.paragraph = ++paragraph;
         if (l.id !== `${parent}-p`) l.id = `${parent}:p:${paragraph}`;
       }

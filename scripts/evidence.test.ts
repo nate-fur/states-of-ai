@@ -176,3 +176,21 @@ test("only lines wholly inside a matched bracket are deleted", () => {
 (c) The agency shall consult [the public.`);
   expect([...deletedIds(lines)]).toEqual(["s1-b"]);
 });
+
+test("outline v5: Alaska bill sections anchor new subsections; restated numerals are not markers", () => {
+  const text = readFileSync(new URL("../data/samples/evidence/AK_SB250.txt", import.meta.url), "utf8");
+  const v5 = citableIds(parseBill(text));
+  expect(v5).toContain("s1-r"); // AS 42.05.381(r), the cost-allocation rule
+  expect(v5).not.toContain("c42.05.435:p:1"); // "* Sec. 3. AS 46.03 is amended ..." is a heading, not a duty
+  expect(citableIds(parseBill(text, 4))).not.toContain("s1-r"); // saved v4 links keep their meaning
+
+  const ri = `Section 1. Disclosure.
+(b) An employer shall disclose the decision within thirty
+(30) days of the decision.
+(c) A developer shall report an incident involving one
+(1) or more models.`;
+  const lines = parseBill(ri);
+  expect(lines.map((l) => l.id)).toEqual(["s1", "s1-b", "s1-c"]);
+  expect(lines[1].text).toBe("An employer shall disclose the decision within thirty (30) days of the decision.");
+  expect(parseBill(ri, 4).map((l) => l.id)).toContain("s1-b-30");
+});
