@@ -73,7 +73,11 @@ export function parseSearchHits(envelope: SearchEnvelope): SearchHit[] {
 }
 
 export function parseRawHits(envelope: RawSearchEnvelope): RawHit[] {
-  return envelope.searchresult.results ?? [];
+  const hits = envelope.searchresult.results ?? [];
+  if (!Array.isArray(hits) || hits.length !== Number(envelope.searchresult.summary.count)) {
+    throw new Error("Incomplete LegiScan raw search");
+  }
+  return hits;
 }
 
 /** The search phrases, quoted and joined with OR so one call covers them all. */

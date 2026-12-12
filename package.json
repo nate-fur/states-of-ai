@@ -7,7 +7,8 @@
     "build": "next build",
     "build:vercel": "npx convex deploy --cmd 'npm run build' --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --preview-run seed:fromSource",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "convex codegen --system-udfs --typecheck disable && vitest run && node scripts/check-bill-parser.mts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -31,14 +32,16 @@
     "@tailwindcss/postcss": "^4",
     "@types/d3-geo": "^3.1.1",
     "@types/geojson": "^7946.0.16",
-    "@types/node": "^20",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
+    "convex-test": "^0.0.76",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

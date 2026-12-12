@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
-import { classifyBill, skipReason, type Area } from "./classify";
+import { classifyBill, type Area } from "./classify";
 import { describeBill } from "./describe";
 import { tierArea } from "./tier";
 import { countText } from "../../src/lib/bill/parse";
@@ -147,12 +147,11 @@ export const batch = internalAction({
           c.typesafeCalls += tags.calls;
           c.classified++;
           if (!tags.relevant) {
-            await ctx.runMutation(internal.legiscan.db.deleteBill, { externalId: bill.externalId });
             await ctx.runMutation(internal.legiscan.db.rememberSkip, {
               externalId: bill.externalId,
               state,
               changeHash: bill.changeHash,
-              reason: `${skipReason(tags.relevance)} (reclassify)`,
+            reason: "not about AI (reclassify)",
             });
             bill.regulationAreas.forEach((k) => touched.add(k));
             c.dropped++;
@@ -214,10 +213,10 @@ export const batch = internalAction({
       return { counts: c, remaining: rest.length, done: false };
     }
 
-    const retiered = await retierAreas(ctx, state, [...touched], areas, c);
+    const retiered = stop ? 0 : await retierAreas(ctx, state, [...touched], areas, c);
     await ctx.runMutation(internal.pipelineRuns.finish, {
       id: runId,
-      ok: c.errors.length === 0,
+      ok: c.errors.length === 0 && c.missingText === 0,
       summary: `${describe(c)}; retiered ${retiered}` + (stop ? `; stopped: ${rest.length} left` : ""),
     });
     return { counts: c, remaining: stop ? rest.length : 0, done: true };
@@ -240,12 +239,13 @@ export const retier = internalAction({
 });
 
 export const retierState = internalAction({
-  args: { state: v.string() },
-  handler: async (ctx, { state }): Promise<{ retiered: number; errors: string[] }> => {
+  args: { state: v.string(), keys: v.optional(v.array(v.string())) },
+  handler: async (ctx, { state, keys: selected }): Promise<{ retiered: number; errors: string[] }> => {
     const runId = await ctx.runMutation(internal.pipelineRuns.start, { job: `retier:${state}` });
     const c = emptyCounts();
     const areas: Area[] = await ctx.runQuery(internal.legiscan.db.areas, {});
-    const keys: string[] = await ctx.runQuery(internal.legiscan.db.gradedAreas, { state });
+    const keys: string[] = selected ?? await ctx.runQuery(internal.legiscan.db.gradedAreas, { state });
+    await ctx.runMutation(internal.legiscan.db.queueGrades, { state, keys });
     const retiered = await retierAreas(ctx, state, keys, areas, c);
     await ctx.runMutation(internal.pipelineRuns.finish, {
       id: runId,
@@ -259,24 +259,25 @@ export const retierState = internalAction({
 });
 
 /** Steps 7 to 10 of the bills job for a given set of areas. */
-async function retierAreas(
+export async function retierAreas(
   ctx: ActionCtx,
   state: string,
   keys: string[],
   areas: Area[],
-  c: Counts,
+  c: Pick<Counts, "typesafeCalls" | "openaiCalls" | "errors">,
 ): Promise<number> {
   let retiered = 0;
   for (const key of keys) {
     const area = areas.find((x) => x.key === key);
-    if (!area) continue;
     try {
-      const bills = await ctx.runQuery(internal.legiscan.db.billsForArea, { state, regulationArea: key });
+      if (!area) throw new Error("Unknown regulation area");
+      const { bills, markerId } = await ctx.runQuery(internal.legiscan.db.billsForArea, { state, regulationArea: key });
       const g = await tierArea(ctx, { state, area, bills });
       c.typesafeCalls += g.typesafeCalls;
       c.openaiCalls += g.openaiCalls;
       console.log(`${state}/${key}: tier ${g.tier} (${g.note})`);
       await ctx.runMutation(internal.legiscan.db.upsertGrade, {
+        markerId,
         state,
         regulationArea: key,
         tier: g.tier,
@@ -286,9 +287,10 @@ async function retierAreas(
       });
       retiered++;
     } catch (err) {
-      c.errors = [...c.errors, `tier ${key}: ${err instanceof Error ? err.message : String(err)}`].slice(-KEEP);
+      const message = `tier ${key}: ${err instanceof Error ? err.message : String(err)}`;
+      c.errors = [...c.errors, message].slice(-KEEP);
+      if (isOutOfBudget(message)) break;
     }
   }
-  if (keys.length > 0) await ctx.runMutation(internal.scores.recompute, { states: [state] });
   return retiered;
 }

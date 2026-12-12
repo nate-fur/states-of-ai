@@ -67,7 +67,7 @@ export async function getSearch(
 export async function searchAllPages(
   ctx: ActionCtx,
   args: { state: string; query: string; year: number },
-): Promise<{ hits: SearchHit[]; calls: number }> {
+): Promise<{ hits: SearchHit[]; calls: number; truncated: boolean }> {
   const first = await getSearch(ctx, { ...args, page: 1 });
   const hits = parseSearchHits(first);
   const pages = searchPageTotal(first);
@@ -78,7 +78,7 @@ export async function searchAllPages(
     if (more.length === 0) break;
     hits.push(...more);
   }
-  return { hits, calls };
+  return { hits, calls, truncated: hits.length < first.searchresult.summary.count };
 }
 
 /**
