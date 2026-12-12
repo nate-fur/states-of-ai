@@ -9,7 +9,15 @@
 // pure function of the text and citation version. Keep the old outline for
 // existing annotations: a reused id must never silently change its meaning.
 
-export type CitationVersion = 1 | 2;
+export type CitationVersion = 1 | 2 | 3;
+
+// Kansas uses “New Sec.” alongside ordinary “Sec.”. Recognizing a new
+// parent changes descendant ids, so never reinterpret a saved v1/v2 link.
+const NEW_ACT = /^New (Sec\.|Section)\s*(\d+)\.(?!\d)\s*(.*)$/;
+
+export function outlineVersion(text: string): 2 | 3 {
+  return /^\s*New (?:Sec\.|Section)\s*\d+\.(?!\d)/m.test(text) ? 3 : 2;
+}
 
 export type LineKind = "act" | "chapter" | "section" | "sub" | "prose";
 
@@ -100,14 +108,30 @@ function closed(line: string): boolean {
  * - So is a bare "Section 551.108." after an unclosed line: a cross-reference
  *   the conversion wrapped, not a heading.
  */
-export function reflow(raw: string, version: CitationVersion = 2): string[] {
+export function reflow(raw: string, version: CitationVersion = outlineVersion(raw)): string[] {
   const out: string[] = [];
-  for (const line of normalize(raw)) {
+  // Kansas PDFs put the entire line-number column and running header
+  // between page fragments, sometimes halfway through a provision.
+  const source = version === 3
+    ? raw.replace(/^1\r?\n2\r?\n3\r?\n(?:\d{1,2}\r?\n){20,60}(?:SB|HB) \d+ \d+\r?$/gm, "")
+    : raw;
+  for (const line of normalize(source)) {
+    if (version === 3 && NEW_ACT.test(line)) {
+      // Keep the prefix until after reflow: unlike a standalone Sec. heading,
+      // the rest of this line may be a wrapped first subdivision.
+      out.push(line);
+      continue;
+    }
     const prev = out[out.length - 1];
     if (prev !== undefined) {
+      // “... section 2(c) and” / “(g), and amendments thereto.”
+      if (version === 3 && /\)\s+(?:and|or)$/i.test(prev) && /^\([a-z]\),/.test(line)) {
+        out[out.length - 1] = prev + " " + line;
+        continue;
+      }
       // NJ PDFs wrap "... pursuant to subsection" / "b. of this section".
       // This is part of the sentence, not a new item in the outline.
-      if (version === 2 && /\b(?:subsection|paragraph|subparagraph|subdivision)$/i.test(prev)
+      if (version !== 1 && /\b(?:subsection|paragraph|subparagraph|subdivision)$/i.test(prev)
         && /^(?:[a-z]|\d{1,2})\.\s+of\b/.test(line)) {
         out[out.length - 1] = prev + " " + line;
         continue;
@@ -149,7 +173,7 @@ type Marker = { s: string; bare: boolean }; // bare = "1." style, no parentheses
 /** Marker classes; each section learns its own depth order from the order they first appear. */
 type MarkerClass = "num-bare" | "alpha-bare" | "alpha-lower" | "num" | "alpha-upper" | "roman-lower" | "roman-upper";
 
-export function parseBill(raw: string, version: CitationVersion = 2): BillLine[] {
+export function parseBill(raw: string, version: CitationVersion = outlineVersion(raw)): BillLine[] {
   const out: BillLine[] = [];
   let sec: string | null = null;
   // Per-section outline state: which marker classes have appeared, in depth order, and the current path.
@@ -170,7 +194,7 @@ export function parseBill(raw: string, version: CitationVersion = 2): BillLine[]
       if (/^\d+$/.test(l)) return "num-bare";
       if (/^[IVX]+$/.test(l)) return "roman-upper";
       // "4. a. (1) (c)" has four levels, not two sibling letters.
-      return version === 2 ? "alpha-bare" : "alpha-lower";
+      return version !== 1 ? "alpha-bare" : "alpha-lower";
     }
     if (/^\d+$/.test(l)) return "num";
     const asAlpha = (cls: MarkerClass): boolean => {
@@ -242,13 +266,13 @@ export function parseBill(raw: string, version: CitationVersion = 2): BillLine[]
   // A bare section can start directly with a child ("1. a. Definitions.").
   // Recognize it before consuming the child so even a one-section act has a
   // parent anchor and each new numbered section resets the nesting order.
-  const numberedActs = version === 2
-    && !lines.some((l) => ACT.test(l) || SECTION.test(l) || (!lineNumbered && NH_ACT.test(l)))
+  const numberedActs = version !== 1
+    && !lines.some((l) => ACT.test(l) || (version === 3 && NEW_ACT.test(l)) || SECTION.test(l) || (!lineNumbered && NH_ACT.test(l)))
     && /^\d{1,2}\. /.test(lines.find((l) => LEAD.test(l) || NUM.test(l)) ?? "");
   for (const rawLine of lines) {
     const line = numberedActs && /^\d{1,2}\. /.test(rawLine) && NUM.test(rawLine) ? `SECTION ${rawLine}` : rawLine;
     let m: RegExpMatchArray | null;
-    if ((m = line.match(ACT))) {
+    if ((m = line.match(ACT) ?? (version === 3 ? line.match(NEW_ACT) : null))) {
       sec = "s" + m[2];
       reset();
       const { head, rest } = splitHeading(m[3] ?? "");
@@ -323,7 +347,7 @@ export function parseBill(raw: string, version: CitationVersion = 2): BillLine[]
   for (const l of out) {
     if (l.kind === "act" || l.kind === "section") parent = l.id;
     if (l.kind === "chapter") parent = "";
-    if (version === 2 && parent && l.kind === "prose") {
+    if (version !== 1 && parent && l.kind === "prose") {
       const term = /^(?:An? |The )?["“]([^"”]{1,80})["”] (?:means|includes|does not include|is defined as)\b/i.exec(l.text);
       const slug = term?.[1]?.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
       if (slug) l.id = `${parent}:def:${slug}`;

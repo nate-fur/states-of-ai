@@ -25,8 +25,10 @@ export const billStatus = v.union(
 export const takeaway = v.object({
   title: v.string(), // under 8 words, a claim
   text: v.string(), // 1-2 sentences
-  sectionIds: v.array(v.string()), // ids from src/lib/bill/parse.ts; empty only when the text has no structure
+  sectionIds: v.array(v.string()), // empty for unstructured text or insufficient support
 });
+
+export const citationVersion = v.optional(v.union(v.literal(2), v.literal(3)));
 
 export default defineSchema({
   states: defineTable({
@@ -80,7 +82,7 @@ export default defineSchema({
     summary: v.string(), // 1 sentence: how this bill moves this area in this state
     takeaways: v.array(takeaway), // 1-5, most important first
     textHash: v.string(), // text these were written against
-    citationVersion: v.optional(v.literal(2)), // absent = original outline
+    citationVersion, // absent = original outline
     reviewedAt: v.optional(v.string()), // ISO date once a person has checked them
   })
     .index("by_external_id", ["externalId"])

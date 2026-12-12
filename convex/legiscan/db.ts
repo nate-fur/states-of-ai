@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { billStatus, takeaway } from "../schema";
+import { billStatus, citationVersion, takeaway } from "../schema";
 import type { TierBill } from "./tier";
 import { recomputeStates } from "../scores";
 
@@ -205,7 +205,7 @@ const areaResult = v.object({
   probability: v.optional(v.number()),
   summary: v.string(),
   takeaways: v.array(takeaway),
-  citationVersion: v.optional(v.literal(2)),
+  citationVersion,
 });
 type AreaResult = (typeof areaResult)["type"];
 
