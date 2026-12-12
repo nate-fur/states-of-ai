@@ -239,7 +239,14 @@ export function parseBill(raw: string, version: CitationVersion = 2): BillLine[]
 
   const lines = reflow(raw, version);
   const lineNumbered = lines.filter((l) => /^\d{1,3} \S/.test(l)).length / Math.max(1, lines.length) >= 0.2;
-  for (const line of lines) {
+  // A bare section can start directly with a child ("1. a. Definitions.").
+  // Recognize it before consuming the child so even a one-section act has a
+  // parent anchor and each new numbered section resets the nesting order.
+  const numberedActs = version === 2
+    && !lines.some((l) => ACT.test(l) || SECTION.test(l) || (!lineNumbered && NH_ACT.test(l)))
+    && /^\d{1,2}\. /.test(lines.find((l) => LEAD.test(l) || NUM.test(l)) ?? "");
+  for (const rawLine of lines) {
+    const line = numberedActs && /^\d{1,2}\. /.test(rawLine) && NUM.test(rawLine) ? `SECTION ${rawLine}` : rawLine;
     let m: RegExpMatchArray | null;
     if ((m = line.match(ACT))) {
       sec = "s" + m[2];
