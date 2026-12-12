@@ -82,7 +82,7 @@ export const syncState = internalAction({
     state: v.string(),
     // ISO date. When set, uses the full (paged) search so hits can be
     // filtered by last action date; for the initial fill. When unset, uses
-    // the raw search: one call, current session, hashes only.
+    // raw search: current session, hashes only.
     since: v.optional(v.string()),
     batchSize: v.optional(v.number()), // bills per scheduled action
     maxTotal: v.optional(v.number()), // bills this run may process in total
@@ -115,8 +115,8 @@ export const syncState = internalAction({
         years = byYear(hits);
         found = sinceFilter(hits, since).map((h) => ({ billId: h.bill_id, changeHash: h.change_hash }));
       } else {
-        const hits = await getSearchRaw(ctx, { state, query: searchQuery(), year: 2 });
-        searchCalls = 1;
+        const { hits, calls } = await getSearchRaw(ctx, { state, query: searchQuery(), year: 2 });
+        searchCalls = calls;
         found = hits.map((h) => ({ billId: h.bill_id, changeHash: h.change_hash }));
       }
 

@@ -31,7 +31,7 @@ For each state:
    - "chatbot"
    - "data center"
 
-   Later runs use LegiScan's raw search. It returns only bill IDs and change hashes, but all of them in a single call, and that is all the hash compare needs. The first fill uses the full search instead, which is paged 50 at a time but carries each bill's last action date, so bills older than the start date (2021) are dropped before spending anything on them.
+   Later runs use LegiScan's raw search. It returns IDs and change hashes, usually in a single call. Follow additional pages and check the unique result count against the source total. The first fill uses the full search instead, which is paged 50 at a time but carries each bill's last action date, so bills older than the start date (2021) are dropped before spending anything on them.
 2. Compare each result's change hash to the one saved in Convex. Skip bills whose hash has not changed. Keep new bills and bills whose hash is different. Bills dropped on an earlier run (not about AI, vetoed or failed, no text yet) are remembered with their hash too, so they are skipped for free until something about them changes. The remaining bills are worked through in small scheduled batches, since one Convex action cannot run longer than ten minutes.
 3. For each remaining bill, get the full details. Batch these requests.
    Bills that are only introduced (LegiScan status 1, our `proposed`) are dropped here as well. Nothing grades them, so they are not worth the text or the agents; the skip is keyed to the change hash, so a bill that advances is picked up then. Bills saved as proposed before this rule (September 2026) are still in the database.

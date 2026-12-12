@@ -142,6 +142,26 @@ test("a truncated raw search cannot masquerade as no changes", () => {
   expect(() => parseRawHits({ status: "OK", searchresult: { summary: { count: 5 } } })).toThrow("Incomplete");
 });
 
+test("a capped multi-page search persists the remainder and cannot report success", async () => {
+  const t = create();
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const params = new URL(url).searchParams;
+    if (params.get("op") === "getSearchRaw") {
+      const id = Number(params.get("page"));
+      return Response.json({ status: "OK", searchresult: {
+        summary: { count: 2, page_total: "2" }, results: [{ bill_id: id, change_hash: `hash-${id}` }],
+      } });
+    }
+    return Response.json({ status: "OK", bill: { ...sample.bill, status: 5, bill_id: Number(params.get("id")) } });
+  }));
+  const first = await t.action(sync.syncState, { state, maxTotal: 1 });
+  expect(first).toMatchObject({ searchCalls: 2, pending: 2, queued: 1, batch: { remaining: 1 } });
+  expect((await t.run((ctx) => ctx.db.query("pipelineRuns").unique()))?.ok).toBe(false);
+  expect((await t.query(db.pendingWork, { state })).bills).toEqual(["2"]);
+  const retry = await t.action(sync.syncState, { state, queuedOnly: true });
+  expect(retry.batch?.remaining).toBe(0);
+});
+
 test("recovery bypasses an unchanged historical skip only for eligible selected IDs", async () => {
   const t = create();
   const { plan, stage } = internal.legiscan.recovery;
