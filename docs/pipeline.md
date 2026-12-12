@@ -68,6 +68,14 @@ flowchart TD
   SC --> X4[Done]
 ```
 
+### Citation accuracy
+
+The writer and reader use the same outline for a given text hash and `billRegulationAreas.citationVersion`. New annotations use version 2, which distinguishes bare letters from nested parenthesized letters (`4. a. (1) (c)` → `s4-a-1-c`), joins wrapped subsection references and labels definitions. Repeated ids get occurrence suffixes on **all** matches (`s1-a~1`, `s1-a~2`). An unsuffixed legacy id never selects an arbitrary match.
+
+Only complete provisions included in the writer input are eligible. A missing or unknown citation on a structured takeaway fails the write and leaves it queued. Text without citable structure may have uncited takeaways. These checks verify targets, not whether a claim follows from them. Compare the highlighted language, including deadlines and exceptions, to the claim before treating it as reviewed.
+
+Existing annotations without a version retain the old outline. The web API withholds unresolved targets and the reader marks them unavailable. `convex/legiscan/citationReviews.ts` supplies reviewed targets for the two affected NJ chaptered revisions (A 4015 and S 3379) on read; it does not change grades, rewrite storage or call providers. A different hash or a new description bypasses these corrections. For other legacy rows, review the text before using a targeted `redescribe` (below); this regenerates claims and can change grades.
+
 ### Monitoring and recovery
 
 `npm test` generates local bindings and uses in-memory Convex with mocked providers. No deployment or paid calls are needed.

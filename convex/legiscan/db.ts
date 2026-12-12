@@ -205,6 +205,7 @@ const areaResult = v.object({
   probability: v.optional(v.number()),
   summary: v.string(),
   takeaways: v.array(takeaway),
+  citationVersion: v.optional(v.literal(2)),
 });
 type AreaResult = (typeof areaResult)["type"];
 
@@ -274,6 +275,7 @@ async function replaceBillAreas(
       probability: a.probability,
       summary: a.summary,
       takeaways: a.takeaways,
+      citationVersion: a.citationVersion,
       textHash: args.textHash,
     });
   }

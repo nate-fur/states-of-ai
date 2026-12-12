@@ -26,7 +26,7 @@ afterEach(() => {
 
 // Exercise the real actions, parsing, storage, and mutations, mocking only providers.
 function providers() {
-  const options = { tag: true, failNote: false, failWriter: false, discovered: true };
+  const options = { tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-a"] };
   const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     const target = new URL(url);
@@ -55,7 +55,10 @@ function providers() {
     if (note ? options.failNote : options.failWriter) return Response.json({ error: { message: "sensitive" } }, { status: 401 });
     const value = note ? { note: "SB 524" } : {
       shortTitle: "Police AI use", gist: "Report AI use.",
-      regulationAreas: options.tag ? { gov: { summary: "Disclosures", takeaways: [] } } : {},
+      regulationAreas: options.tag ? { gov: {
+        summary: "Disclosures",
+        takeaways: [{ title: "Report AI", text: "Disclose AI use.", sectionIds: options.cites }],
+      } } : {},
     };
     return Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }] });
   }));
@@ -104,6 +107,24 @@ test("writer failure preserves the old text and retries even after a session rol
   expect((await t.action(sync.syncState, { state })).batch?.counts.saved).toBe(1);
   expect(await t.run((ctx) => ctx.db.query("billTexts").unique())).toMatchObject({ textHash: text.text.text_hash });
 });
+
+test.each([[], ["c13663-a", "unknown"]].map((cites) => ({ cites })))(
+  "unsupported citations $cites leave the bill queued rather than publishing a partial claim",
+  async ({ cites }) => {
+    const t = create();
+    const options = providers();
+    await t.mutation(internal.seed.fixtures, {});
+    options.cites = cites;
+    const failed = await t.action(sync.syncState, { state });
+    expect(failed.batch?.counts.errors[0]).toContain("Invalid takeaway or citation");
+    expect(await t.query(db.pendingWork, { state })).toEqual({ bills: [externalId], grades: [] });
+    expect(await t.run((ctx) => ctx.db.query("bills").unique())).toBeNull();
+    options.cites = ["c13663-a", "c13663-a"];
+    await t.action(sync.syncState, { state, queuedOnly: true });
+    const area = await t.run((ctx) => ctx.db.query("billRegulationAreas").unique());
+    expect(area).toMatchObject({ citationVersion: 2, takeaways: [{ sectionIds: ["c13663-a"] }] });
+  },
+);
 
 test("an AI bill without a rubric is published without inventing a grade", async () => {
   const t = create();

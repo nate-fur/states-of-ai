@@ -1,14 +1,15 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { reviewedCitations } from "./legiscan/citationReviews";
 
 export const list = query({
   args: { state: v.optional(v.string()) },
   handler: async (ctx, { state }) => {
-    if (!state) return ctx.db.query("billRegulationAreas").collect();
-    return ctx.db
-      .query("billRegulationAreas")
-      .withIndex("by_state_area", (q) => q.eq("state", state))
-      .collect();
+    const query = ctx.db.query("billRegulationAreas");
+    const rows = state
+      ? await query.withIndex("by_state_area", (q) => q.eq("state", state)).collect()
+      : await query.collect();
+    return rows.map(reviewedCitations);
   },
 });
 

@@ -80,6 +80,7 @@ export default defineSchema({
     summary: v.string(), // 1 sentence: how this bill moves this area in this state
     takeaways: v.array(takeaway), // 1-5, most important first
     textHash: v.string(), // text these were written against
+    citationVersion: v.optional(v.literal(2)), // absent = original outline
     reviewedAt: v.optional(v.string()), // ISO date once a person has checked them
   })
     .index("by_external_id", ["externalId"])
