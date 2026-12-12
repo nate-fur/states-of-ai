@@ -1,5 +1,6 @@
 import "server-only";
 import { convexQuery, convexUrl } from "@/lib/convex";
+import { citableIds, parseBill } from "./parse";
 import { isBillId, type BillAreaAnnotation, type BillDetail, type BillRecord, type BillTextInfo } from "./types";
 
 type DetailRow = {
@@ -36,5 +37,19 @@ export async function loadBillDetail(state: string, ref: string): Promise<BillDe
       }
     }
   }
-  return { bill: row.bill, regulationAreas: row.regulationAreas ?? [], text, textInfo };
+  // Both the map rail and the standalone reader consume this result. Never
+  // present a missing or ambiguous historical citation as a working link.
+  const areas = row.regulationAreas ?? [];
+  const version = areas[0]?.citationVersion ?? 1;
+  const known = new Set(text && areas.length ? citableIds(parseBill(text, version)) : []);
+  const regulationAreas = areas.map((area) => ({
+    ...area,
+    takeaways: area.takeaways.map((t) => {
+      const ids = [...new Set(t.sectionIds)];
+      const sectionIds = (area.citationVersion ?? 1) === version ? ids.filter((id) => known.has(id)) : [];
+      const unresolved = ids.length - sectionIds.length;
+      return { ...t, sectionIds, ...(unresolved ? { unresolved } : {}) };
+    }),
+  }));
+  return { bill: row.bill, regulationAreas, text, textInfo };
 }

@@ -88,6 +88,24 @@ test("the API reserves numeric paths for IDs and never serves a mismatched respo
   expect((await get("AB 1651")).status).toBe(404);
 });
 
+test("legacy reader never highlights the first match of an ambiguous citation", async () => {
+  const text = "SECTION 1. First.\n(a) Duty.\n(a) Exception.\n(b) Limit.";
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(text)));
+  query.mockResolvedValue({
+    bill: { ...bills[0], state: "CA", number: "AB 1651" },
+    text: { url: "https://example.com/text" },
+    regulationAreas: [{ regulationArea: "gov", summary: "", takeaways: [
+      { title: "Example", text: "", sectionIds: ["s1-a", "s1-b", "missing"] },
+    ] }],
+  });
+  const response = await GET(new Request("https://example.com"), {
+    params: Promise.resolve({ state: "CA", number: "2100942" }),
+  });
+  expect((await response.json()).regulationAreas[0].takeaways[0]).toMatchObject({
+    sectionIds: ["s1-b"], unresolved: 2,
+  });
+});
+
 test("live map projection keeps the session and ID with each display number", async () => {
   const rows: Record<string, unknown[]> = {
     "states:list": [{ code: "CA", name: "California" }],

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { buildDetail } from "@/lib/map/derive";
 import { mapBillRef } from "@/lib/map/selection";
 import { cite } from "@/lib/bill/parse";
-import { billKey } from "@/lib/bill/types";
+import { billKey, takeawayFocus } from "@/lib/bill/types";
 import { useMapData } from "./data-context";
 import type { DetailSelection, StateRecord } from "@/lib/map/types";
 import { GlyphTile, OutlineButton } from "./ui";
@@ -31,7 +31,7 @@ export function DetailRail({
   state: StateRecord | undefined;
   onClose: () => void;
   onDetail: (d: DetailSelection) => void;
-  /** Open the Bill Reader for "CA:2100942", optionally on a takeaway's first citation. */
+  /** Open the Bill Reader for "CA:2100942", optionally on a specific takeaway. */
   onOpenReader: (key: string, focus?: string) => void;
   widthClass?: string;
   /** Alternate on each new selection so the entrance stagger re-runs. */
@@ -180,7 +180,7 @@ export function DetailRail({
                                   <button
                                     key={i}
                                     type="button"
-                                    onClick={() => key && onOpenReader(key, first)}
+                                    onClick={() => key && onOpenReader(key, takeawayFocus(t.k, i, first ?? ""))}
                                     className="-mx-2.5 flex cursor-pointer flex-col gap-[3px] border-0 border-l-2 border-l-hair bg-transparent px-2.5 py-2 text-left text-ink hover:border-l-ink"
                                     style={{ transition: "border-color .2s ease" }}
                                   >

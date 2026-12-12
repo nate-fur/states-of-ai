@@ -314,7 +314,7 @@ export function Broadsheet() {
   };
 
   // Reader flows (handoff section 4). The nonce lets the panel re-apply the
-  // same focus twice; only the section id goes in the URL.
+  // same focus twice; only the takeaway reference goes in the URL.
   const openReader = (key: string, focus?: string) => {
     if (!detail) return;
     setReader({ on: true, key, focus: focus ? `${focus}|${Date.now()}` : null });

@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useMounted } from "./use-mounted";
 import { cite, countText, parseBill, type BillLine } from "@/lib/bill/parse";
 import { clusters, foldPlan } from "@/lib/bill/fold";
-import { displayTitle, type BillDetail } from "@/lib/bill/types";
+import { displayTitle, takeawayFocus, type BillDetail } from "@/lib/bill/types";
 import { useMapData } from "@/components/map/data-context";
 import { InfoDot, useInfoTip } from "./info-tip";
 import { useBillDetail } from "./use-bill-detail";
@@ -27,7 +27,8 @@ const FOLD_HATCH = "repeating-linear-gradient(135deg,#F1F3F5 0 6px,#FCFCFD 6px 1
 
 type Flat = {
   k: string; // regulation area key
-  orig: number;
+  focus: string;
+  unresolved: number;
   title: string;
   text: string;
   ids: string[];
@@ -61,7 +62,7 @@ export function BillReader({
   bill: string;
   data: BillDetail | null;
   loading?: boolean;
-  /** "<sectionId>|<nonce>": select that takeaway and scroll both columns. */
+  /** "<takeaway focus>|<nonce>". Legacy links used just a section id. */
   focus?: string | null;
   embedded?: boolean;
   onClose?: () => void;
@@ -81,23 +82,20 @@ export function BillReader({
   const areaOf = useMemo(() => Object.fromEntries(AREAS.map((a) => [a.k, a])), [AREAS]);
 
   const text = data?.text ?? null;
-  const lines: BillLine[] = useMemo(() => (text ? parseBill(text) : []), [text]);
-  // First occurrence wins: a few cross-reference lists parse as duplicate ids.
-  const pos = useMemo(() => {
-    const out: Record<string, number> = {};
-    lines.forEach((l, i) => {
-      if (!(l.id in out)) out[l.id] = i;
-    });
-    return out;
-  }, [lines]);
+  const version = data?.regulationAreas[0]?.citationVersion ?? 1;
+  const lines: BillLine[] = useMemo(() => (text ? parseBill(text, version) : []), [text, version]);
+  const pos = useMemo(() => new Map(lines.map((l, i) => [l.id, i])), [lines]);
 
   // Takeaways in order of first appearance in the text; grouped by area below.
   const T: Flat[] = useMemo(() => {
     const flat: Flat[] = [];
     for (const a of data?.regulationAreas ?? []) {
-      for (const t of a.takeaways) {
-        const idxs = t.sectionIds.map((id) => pos[id]).filter((i): i is number => i !== undefined).sort((a, b) => a - b);
-        flat.push({ k: a.regulationArea, orig: flat.length, title: t.title, text: t.text, ids: t.sectionIds, idxs });
+      for (const [i, t] of a.takeaways.entries()) {
+        const idxs = t.sectionIds.map((id) => pos.get(id)).filter((i): i is number => i !== undefined).sort((a, b) => a - b);
+        flat.push({
+          k: a.regulationArea, focus: takeawayFocus(a.regulationArea, i, t.sectionIds[0] ?? ""),
+          title: t.title, text: t.text, ids: t.sectionIds, idxs, unresolved: t.unresolved ?? 0,
+        });
       }
     }
     return flat.sort((a, b) => (a.idxs[0] ?? 1e9) - (b.idxs[0] ?? 1e9));
@@ -122,10 +120,12 @@ export function BillReader({
   const [sel, setSel] = useState<Sel>({ bill, activeT: null, closedG: {}, opened: {}, focusApplied: null });
   let cur: Sel = sel;
   if (cur.bill !== bill) cur = { bill, activeT: null, closedG: {}, opened: {}, focusApplied: null };
+  const target = focus?.split("|")[0];
+  const matches = target ? T.filter((t) => t.focus === target || t.ids[0] === target) : [];
+  const focused = matches.length === 1 ? matches[0] : undefined;
   if (focus && data && cur.focusApplied !== focus) {
-    const id = focus.split("|")[0];
-    const i = T.findIndex((t) => t.ids[0] === id);
-    cur = i >= 0 ? { ...cur, focusApplied: focus, activeT: i, opened: {}, closedG: { ...cur.closedG, [T[i]!.k]: false } } : { ...cur, focusApplied: focus };
+    cur = { ...cur, focusApplied: focus, activeT: focused ? T.indexOf(focused) : null, opened: {} };
+    if (focused) cur.closedG = { ...cur.closedG, [focused.k]: false };
   }
   if (cur !== sel) setSel(cur);
   const { activeT, closedG, opened } = cur;
@@ -138,11 +138,10 @@ export function BillReader({
   // Once a focus has been applied, bring the passage and the rail row into view.
   const focusApplied = cur.focusApplied;
   useEffect(() => {
-    if (!focusApplied) return;
-    const id = focusApplied.split("|")[0];
+    if (!focusApplied || !focused) return;
     const timer = setTimeout(() => {
-      scrollToId("bt-" + id, 140);
-      const row = document.getElementById("tk-" + id);
+      if (focused.ids[0]) scrollToId("bt-" + focused.ids[0], 140);
+      const row = document.getElementById("tk-" + focused.focus);
       const rail = railRef.current;
       if (row && rail) {
         rail.scrollTo({
@@ -153,7 +152,7 @@ export function BillReader({
     }, 80);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusApplied]);
+  }, [focusApplied, focused]);
 
   // Esc clears the active takeaway first, then closes the embedded reader.
   useEffect(() => {
@@ -216,7 +215,7 @@ export function BillReader({
     const ch = l.kind === "chapter";
     const prose = l.kind === "prose";
     const hl = !!active && active.ids.includes(l.id);
-    const dimmed = dimOthers && !!active && !hl;
+    const dimmed = dimOthers && !!active?.idxs.length && !hl;
     const cited = !!supp[l.id];
     return (
       <div
@@ -395,7 +394,7 @@ export function BillReader({
                       return (
                         <button
                           key={i}
-                          id={"tk-" + (t.ids[0] ?? `n${t.orig}`)}
+                          id={"tk-" + t.focus}
                           type="button"
                           onClick={() => activate(i)}
                           className={`ml-7 flex cursor-pointer flex-col items-stretch gap-1 border-0 border-l-2 py-3 pr-7 pl-4 text-left ${
@@ -425,6 +424,11 @@ export function BillReader({
                                   {plural(places[i]!, "place")}
                                 </span>
                               )}
+                            </span>
+                          )}
+                          {t.unresolved > 0 && (
+                            <span className="font-map-mono text-[11px]">
+                              {plural(t.unresolved, "citation")} unavailable
                             </span>
                           )}
                         </button>

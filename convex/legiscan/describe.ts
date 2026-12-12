@@ -1,7 +1,7 @@
 import type { ActionCtx } from "../_generated/server";
 import { callWithSchema, type ContentPart } from "./openai";
-import { truncate, type BillStatus } from "./parse";
-import { citableIds, hasStructure, labelledText, parseBill, type BillLine } from "../../src/lib/bill/parse";
+import { MAX_TEXT_CHARS, type BillStatus } from "./parse";
+import { parseBill, writerSource } from "../../src/lib/bill/parse";
 import type { Area } from "./classify";
 import type { TierBill } from "./tier";
 
@@ -14,7 +14,7 @@ import type { TierBill } from "./tier";
 
 export type Takeaway = { title: string; text: string; sectionIds: string[] };
 
-export type AreaText = { key: string; summary: string; takeaways: Takeaway[] };
+export type AreaText = { key: string; summary: string; takeaways: Takeaway[]; citationVersion: 2 };
 
 export type DescribeInput = {
   state: string;
@@ -32,11 +32,10 @@ export type DescribeResult = {
   regulationAreas: AreaText[];
 };
 
-/** Above this many ids the enum would dwarf the bill, so ids go unconstrained and are checked after. */
-const MAX_ENUM_IDS = 1500;
-
-function schema(areas: Area[], ids: string[] | null) {
-  const sectionId = ids ? { type: "string", enum: ids } : { type: "string" };
+function schema(areas: Area[], ids: string[]) {
+  // The enum repeats once per area. Large schemas rely on local validation.
+  const useEnum = ids.length && ids.length * areas.length <= 1000 && ids.join("").length <= 7500;
+  const sectionId = useEnum ? { type: "string", enum: ids } : { type: "string" };
   const areaText = {
     type: "object",
     properties: {
@@ -46,6 +45,8 @@ function schema(areas: Area[], ids: string[] | null) {
       },
       takeaways: {
         type: "array",
+        minItems: 1,
+        maxItems: 5,
         description: "1-5 takeaways, most important first.",
         items: {
           type: "object",
@@ -54,6 +55,7 @@ function schema(areas: Area[], ids: string[] | null) {
             text: { type: "string", description: "1-2 short sentences, at most 35 words, explaining the claim." },
             sectionIds: {
               type: "array",
+              ...(ids.length ? { minItems: 1 } : { maxItems: 0 }),
               description: "Ids of the provisions that support the claim, narrowest first. Copy them from the [brackets] in the text.",
               items: sectionId,
             },
@@ -140,8 +142,8 @@ const EXAMPLE = {
 function systemPrompt(areas: Area[], structured: boolean): string {
   const list = areas.map((c) => `- ${c.key}: ${c.label}. ${c.description}`).join("\n");
   const citing = structured
-    ? `Every provision in the text is prefixed with its id in [brackets], like [c22602-b-1] for § 22602(b)(1) or [s2] for section 2 of the act. Each takeaway cites at least one id. Cite the narrowest provisions that carry the duty, not the whole section. Copy ids exactly.`
-    : `This text has no usable section structure (it came from a scan), so leave sectionIds empty.`;
+    ? `Citable provisions start with ids in [brackets]. For each takeaway, cite the narrowest provisions supporting every claim, including exceptions and deadlines. Copy ids exactly, including any ~ suffix. Omit claims without supporting passages.`
+    : `This text has no usable section structure. Leave sectionIds empty.`;
   return `You annotate US state bills for a map of state AI policy. Readers are not lawyers.
 
 The bill has already been tagged with the regulation areas below. Do not add or drop areas; write for each one.
@@ -162,9 +164,9 @@ Answer with JSON matching the schema.`;
 }
 
 /** Build the user message: bill header plus the id-labelled, truncated text. */
-export function billContent(input: DescribeInput, lines: BillLine[]): ContentPart[] {
+function billContent(input: DescribeInput, text: string): ContentPart[] {
   const header = `Bill: ${input.state} ${input.number} (${input.session})\nTitle: ${input.title}\nStatus: ${input.status}\n\n`;
-  return [{ type: "input_text", text: header + "Bill text:\n\n" + truncate(labelledText(lines)) + "\n\nAnnotate this bill." }];
+  return [{ type: "input_text", text: header + "Bill text:\n\n" + text + "\n\nAnnotate this bill." }];
 }
 
 type RawDescription = {
@@ -174,31 +176,39 @@ type RawDescription = {
 };
 
 export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
-  const lines = parseBill(input.text);
-  const structured = hasStructure(lines);
-  const ids = structured ? citableIds(lines) : [];
+  const { text, ids, structured } = writerSource(parseBill(input.text), MAX_TEXT_CHARS);
+  if (input.areas.length && structured && !ids.length) {
+    throw new Error("No complete citation fits in the writer input");
+  }
   const known = new Set(ids);
 
   const result = await callWithSchema<RawDescription>(ctx, {
     system: input.areas.length
-      ? systemPrompt(input.areas, structured)
+      ? systemPrompt(input.areas, ids.length > 0)
       : "Summarize this US state AI bill in plain English. Write a 3–7 word short title and a gist of at most 40 words. No rubric applies; return an empty regulationAreas object.",
-    content: billContent(input, lines),
-    schema: schema(input.areas, structured && ids.length <= MAX_ENUM_IDS ? ids : null),
+    content: billContent(input, text),
+    schema: schema(input.areas, ids),
   });
 
   if (!result.shortTitle?.trim() || !result.gist?.trim()) throw new Error("Writer omitted title or gist");
-  // Check the section ids the model may have invented; the areas are fixed by the schema.
+  // Reject the whole write rather than silently dropping unsupported cites.
+  // Sync keeps the prior revision live and the replacement queued.
   const regulationAreas: AreaText[] = input.areas.map((a) => {
-    const text = result.regulationAreas?.[a.key];
+    const area = result.regulationAreas?.[a.key];
+    if (!area?.summary?.trim() || !area.takeaways?.length || area.takeaways.length > 5) {
+      throw new Error(`Writer omitted or malformed takeaways for ${a.key}`);
+    }
     return {
       key: a.key,
-      summary: (text?.summary ?? "").trim(),
-      takeaways: (text?.takeaways ?? []).slice(0, 5).map((t) => ({
-        title: t.title ?? "",
-        text: t.text ?? "",
-        sectionIds: [...new Set((t.sectionIds ?? []).filter((id) => known.has(id)))],
-      })),
+      citationVersion: 2,
+      summary: area.summary.trim(),
+      takeaways: area.takeaways.map((t) => {
+        if (!t.title?.trim() || !t.text?.trim() || !Array.isArray(t.sectionIds)
+          || (known.size && !t.sectionIds.length) || t.sectionIds.some((id) => !known.has(id))) {
+          throw new Error(`Invalid takeaway or citation for ${a.key}`);
+        }
+        return { title: t.title.trim(), text: t.text.trim(), sectionIds: [...new Set(t.sectionIds)] };
+      }),
     };
   });
   return {

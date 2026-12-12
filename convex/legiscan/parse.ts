@@ -225,10 +225,6 @@ export function htmlToText(html: string): string {
 
 export const MAX_TEXT_CHARS = 200_000; // per model call; the stored text is never cut
 
-export function truncate(text: string, max = MAX_TEXT_CHARS): string {
-  return text.length <= max ? text : text.slice(0, max) + "\n[... truncated ...]";
-}
-
 /** "SB243" -> "SB 243". LegiScan sends bill numbers without the space. */
 export function normalizeBillNumber(n: string): string {
   return n.replace(/^([A-Z]+)(\d)/, "$1 $2");

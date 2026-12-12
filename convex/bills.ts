@@ -1,5 +1,6 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { reviewedCitations } from "./legiscan/citationReviews";
 
 export const list = query({
   args: { state: v.optional(v.string()) },
@@ -49,9 +50,10 @@ export const detail = query({
 
     return {
       bill,
-      regulationAreas: areaRows.map((r) => ({
+      regulationAreas: areaRows.map(reviewedCitations).map((r) => ({
         regulationArea: r.regulationArea,
         summary: r.summary,
+        citationVersion: r.citationVersion,
         takeaways: r.takeaways,
       })),
       text:

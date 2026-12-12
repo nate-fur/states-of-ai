@@ -3,15 +3,18 @@
 // and served to the client by /api/bill/{state}/{externalId}.
 
 import type { BillStatus } from "@/lib/map/types";
+import type { CitationVersion } from "./parse";
 
 export type Takeaway = {
   title: string; // under 8 words, a claim
   text: string; // 1-2 sentences
-  sectionIds: string[]; // ids from src/lib/bill/parse.ts; may be empty for unstructured texts
+  sectionIds: string[]; // Only resolvable ids are passed to the reader.
+  unresolved?: number;
 };
 
 export type BillAreaAnnotation = {
   regulationArea: string;
+  citationVersion?: CitationVersion;
   summary: string;
   takeaways: Takeaway[];
 };
@@ -56,6 +59,11 @@ export function isBillId(ref: string): boolean {
 
 export function billKey(state: string, externalId: string): string {
   return `${state}:${externalId}`;
+}
+
+/** Two takeaways can cite the same passage. Keep their focus links distinct. */
+export function takeawayFocus(area: string, index: number, firstId: string): string {
+  return `${area}:${index}:${firstId}`;
 }
 
 export function billPath({ state, externalId }: Pick<BillRecord, "state" | "externalId">): string {
