@@ -2,7 +2,10 @@ import type { ActionCtx } from "../_generated/server";
 import { callWithSchema } from "./openai";
 import { MAX_TEXT_CHARS, type BillStatus } from "./parse";
 import { citableIds, CURRENT_OUTLINE, parseBill, writerSource, type CitationVersion } from "../../src/lib/bill/parse";
-import { evidenceGroups, substantive, type CitedClaim, type VerifiedClaim } from "../../src/lib/bill/evidence";
+import {
+  evidenceGroups, highlightStats, substantive,
+  type CitedClaim, type HighlightStats, type Omission, type VerifiedClaim,
+} from "../../src/lib/bill/evidence";
 import { checkEvidence } from "./evidence";
 import type { Area } from "./classify";
 import type { TierBill } from "./tier";
@@ -34,7 +37,11 @@ export type DescribeResult = {
   regulationAreas: AreaText[];
   evidenceCalls: number;
   writerCalls: number;
+  // Not persisted: why each area lost rules, and the size of what it kept.
+  diagnostics: AreaDiagnostics[];
 };
+
+export type AreaDiagnostics = { key: string; omissions: Omission[]; highlights: HighlightStats[] };
 
 type Selection = { summary: string; groups: { sectionIds: string[] }[] };
 
@@ -146,6 +153,7 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promis
   const drafts = new Map<string, CitedClaim[]>();
   const unique = new Map<string, CitedClaim>();
   const regulationAreas: AreaText[] = [];
+  const diagnostics: AreaDiagnostics[] = [];
   let writerCalls = 1;
   for (const { key } of areas) {
     const selection = selected.regulationAreas?.[key];
@@ -154,19 +162,27 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promis
     }
     const seen = new Set<string>();
     const group: CitedClaim[] = [];
+    const omissions: Omission[] = [];
+    if (!selection.groups.length) omissions.push({ reason: ids.length ? "no-selection" : "no-anchor", sectionIds: [] });
     for (const item of selection.groups) {
       if (!Array.isArray(item.sectionIds) || !item.sectionIds.length || item.sectionIds.some((id) => !known.has(id))) {
         throw new Error(`Invalid evidence selection for ${key}`);
       }
       const sectionIds = complete(item.sectionIds);
-      if (!sectionIds.length) continue;
+      if (!sectionIds.length) {
+        omissions.push({ reason: "incomplete-group", sectionIds: item.sectionIds });
+        continue;
+      }
       const signature = JSON.stringify(sectionIds);
       if (seen.has(signature)) continue;
       seen.add(signature);
       let draft = unique.get(signature);
       if (!draft) {
         const quotes = sectionIds.map((id) => passages.get(id)!.text);
-        if (JSON.stringify(quotes).length > 40_000) continue;
+        if (JSON.stringify(quotes).length > 40_000) {
+          omissions.push({ reason: "oversized", sectionIds });
+          continue;
+        }
         draft = { ...await writeRule(ctx, quotes), sectionIds };
         writerCalls++;
         unique.set(signature, draft);
@@ -175,17 +191,23 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promis
     }
     drafts.set(key, group);
     regulationAreas.push({ key, citationVersion, summary: selection.summary.trim(), takeaways: [] });
+    diagnostics.push({ key, omissions, highlights: [] });
   }
-  const { accepted, calls } = await checkEvidence(ctx, [...unique.values()], passages);
-  for (const area of regulationAreas) {
+  const { accepted, rejected, calls } = await checkEvidence(ctx, [...unique.values()], passages);
+  for (const [i, area] of regulationAreas.entries()) {
     for (const draft of drafts.get(area.key)!) {
       const verified = accepted.get(draft);
-      if (verified) area.takeaways.push(verified);
+      if (verified) {
+        area.takeaways.push(verified);
+        diagnostics[i].highlights.push(highlightStats(verified.sectionIds, passages));
+      } else {
+        diagnostics[i].omissions.push(rejected.get(draft)!);
+      }
     }
   }
   return {
     shortTitle: selected.shortTitle.trim(), gist: selected.gist.trim(),
-    regulationAreas, writerCalls, evidenceCalls: calls,
+    regulationAreas, writerCalls, evidenceCalls: calls, diagnostics,
   };
 }
 
@@ -204,6 +226,7 @@ export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bil
   const passages = new Map(lines.filter((l) => known.has(l.id)).map((l) => [l.id, l]));
   const complete = evidenceGroups(lines, passages);
   const candidates = new Map<CitedClaim, CitedClaim>();
+  const skipped = new Map<CitedClaim, Omission>();
   const outlines = new Map<CitationVersion, Map<string, string>>();
   for (const a of bill.annotations) {
     const v = a.citationVersion ?? 1;
@@ -212,22 +235,32 @@ export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bil
       outlines.set(v, new Map(old.map((l) => [l.id, l.text])));
     }
     for (const claim of a.takeaways) {
-      if (claim.sectionIds.some((id) => !passages.has(id) || outlines.get(v)!.get(id) !== passages.get(id)?.text)) continue;
+      if (claim.sectionIds.some((id) => !passages.has(id) || outlines.get(v)!.get(id) !== passages.get(id)?.text)) {
+        skipped.set(claim, { reason: "stale-outline", sectionIds: claim.sectionIds });
+        continue;
+      }
       const sectionIds = complete(claim.sectionIds);
       if (sectionIds.length) candidates.set(claim, { ...claim, sectionIds });
+      else skipped.set(claim, { reason: "incomplete-group", sectionIds: claim.sectionIds });
     }
   }
-  const { accepted, calls } = await checkEvidence(ctx, [...candidates.values()], passages);
+  const { accepted, rejected, calls } = await checkEvidence(ctx, [...candidates.values()], passages);
+  const diagnostics: AreaDiagnostics[] = [];
   const regulationAreas: AreaText[] = input.areas.map((area) => {
     const old = bill.annotations.find((a) => a.regulationArea === area.key);
     if (!old) throw new Error("Missing matching annotation for migration");
+    const omissions: Omission[] = old.takeaways.length ? [] : [{ reason: "no-selection", sectionIds: [] }];
     const takeaways = old.takeaways.flatMap((t) => {
       const candidate = candidates.get(t);
-      return candidate ? accepted.get(candidate) ?? [] : [];
+      const verified = candidate && accepted.get(candidate);
+      if (!verified) omissions.push(candidate ? rejected.get(candidate)! : skipped.get(t)!);
+      return verified ? [verified] : [];
     });
+    const highlights = takeaways.map((t) => highlightStats(t.sectionIds, passages));
+    diagnostics.push({ key: area.key, omissions, highlights });
     return { key: area.key, summary: old.summary, citationVersion, takeaways };
   });
-  return { shortTitle: bill.shortTitle, gist: bill.gist, regulationAreas, writerCalls: 0, evidenceCalls: calls };
+  return { shortTitle: bill.shortTitle, gist: bill.gist, regulationAreas, writerCalls: 0, evidenceCalls: calls, diagnostics };
 }
 
 // The tier caption. Jev has already picked the tier and the basis bills;

@@ -29,7 +29,7 @@ afterEach(() => {
 function providers() {
   const options = {
     tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-b-1"], support: 0.98,
-    skipGroups: false, excerpts: [] as string[][], verdicts: [] as number[],
+    skipGroups: false, excerpts: [] as string[][], verdicts: [] as number[], groups: undefined as string[][] | undefined,
   };
   const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
@@ -71,7 +71,7 @@ function providers() {
       shortTitle: "Police AI use", gist: "Report AI use.",
       regulationAreas: options.tag ? { gov: {
         summary: "Disclosures",
-        groups: options.skipGroups ? [] : [{ sectionIds: options.cites }],
+        groups: options.skipGroups ? [] : (options.groups ?? [options.cites]).map((sectionIds) => ({ sectionIds })),
       } } : {},
     };
     return Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }] });
@@ -131,6 +131,31 @@ test("the writer receives only selected quotes and cannot invent its own anchors
   }]);
 });
 
+test("every rule an area loses records why, and kept highlights record their size", async () => {
+  const options = providers();
+  options.groups = [["s1-a"], ["s1-a-1"], ["s1-b"], ["s1-c"]];
+  options.verdicts = [0.98, 0.5];
+  const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
+  const input = {
+    state, number: "AB 1", session: "2026", title: "AI", status: "pending" as const,
+    areas: [{ key: "gov", label: "Government", description: "" }],
+    text: "SECTION 1. Reports.\n(a) The agency shall:\n(1) Disclose AI use.\n(b) Report AI use.\n(c) Unrelated third duty.",
+  };
+  const result = await describeBill(ctx, input);
+  expect(result.regulationAreas[0].takeaways.map((t) => t.sectionIds)).toEqual([["s1-a", "s1-a-1"]]);
+  expect(result.diagnostics).toEqual([{
+    key: "gov",
+    highlights: [{ lines: 2, chars: 33, sections: 1 }],
+    omissions: [
+      { reason: "incomplete-group", sectionIds: ["s1-a"] },
+      { reason: "judge-veto", sectionIds: ["s1-b"], score: 0.5 },
+      { reason: "local-filter", sectionIds: ["s1-c"] },
+    ],
+  }]);
+  // Diagnostics never reach the stored annotation.
+  expect(Object.keys(result.regulationAreas[0]).sort()).toEqual(["citationVersion", "key", "summary", "takeaways"]);
+});
+
 test("the writer, verifier and migrated highlights all get the governing text in reading order", async () => {
   const options = providers();
   options.cites = ["s1-a-1"];
@@ -183,6 +208,7 @@ test("historical verification keeps approved claims without drafting replacement
   expect(second.writerCalls).toBe(0);
   expect(second.evidenceCalls).toBe(1);
   expect(second.regulationAreas[0].takeaways).toEqual(first.regulationAreas[0].takeaways);
+  expect(second.diagnostics[0].omissions).toEqual([{ reason: "judge-veto", sectionIds: ["s1-b"], score: 0.01 }]);
 });
 
 test.each([true, false])("verification only uses Jev, preserves grades and skips completed bills (approved: %s)", async (approved) => {
@@ -296,6 +322,9 @@ test("an oversized preamble cannot turn a structured bill into an uncited one", 
   expect(unstructured.regulationAreas[0].takeaways).toEqual([]);
   expect(options.excerpts).toEqual([]);
   expect(unstructured.evidenceCalls).toBe(0);
+  expect(unstructured.diagnostics[0].omissions).toEqual([{ reason: "no-anchor", sectionIds: [] }]);
+  const abstained = await describeBill(ctx, { ...input, text: "SECTION 1. Duty.\n(a) Report AI use." });
+  expect(abstained.diagnostics[0].omissions).toEqual([{ reason: "no-selection", sectionIds: [] }]);
 });
 
 test("an AI bill without a rubric is published without inventing a grade", async () => {

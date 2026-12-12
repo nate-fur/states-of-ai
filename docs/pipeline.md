@@ -82,6 +82,8 @@ Unstructured bills and areas without self-contained evidence can have summaries 
 
 Before publication, local checks reject incomplete groups, empty lines and amendment headings, and screen for topical overlap and explicit amounts, percentages and durations. Jev then checks **both the headline and explanation** against the highlighted bodies, excluding labels and surrounding text. Each question contains its own evidence; questions are batched up to 40,000 characters. A score below 0.8, an abstention or evidence too large to check intact drops the whole takeaway. Provider errors and malformed verdicts abort the write, preserving the previous revision. These checks reduce errors; they cannot establish that the supplied bill is the final legislative version.
 
+`describeBill` and `migrateTakeaways` also return `diagnostics`, never persisted: per area, one omission per lost rule (`no-anchor`, `no-selection`, `incomplete-group`, `oversized`, `writer-abstained`, `local-filter`, `judge-veto` with its score, or `stale-outline` in migration) and the line count, characters and top-level sections of every kept highlight. Use them in trials to explain empty areas and to catch over-broad highlights; counts alone do not.
+
 The reader recomputes a SHA-256 hash of the title, explanation, ids and exact passage bodies using the stored text. Missing or changed evidence hides the takeaway. Reads never call a model or search for a substitute passage.
 
 **Rollout:** deploying the publication check hides unverified legacy takeaways from readers, exports and the tier agent without deleting them. Bills and summaries remain available. Deployment does not run a migration. Plan the paid, scoped `redescribe` runs below before enabling this in production.

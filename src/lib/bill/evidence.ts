@@ -3,6 +3,28 @@ import type { BillLine } from "./parse";
 export type CitedClaim = { title: string; text: string; sectionIds: string[] };
 export type VerifiedClaim = CitedClaim & { evidenceHash: string };
 
+// Why a selected rule, or a whole area, produced no takeaway. Diagnostics
+// only: never persisted on the reader-facing annotation.
+export type OmissionReason =
+  | "no-anchor" // no citable line fits in the writer input
+  | "no-selection" // the selector returned no groups for the area
+  | "incomplete-group" // a required parent, list item or exclusion is missing
+  | "oversized" // evidence too long to write or judge in one request
+  | "writer-abstained" // the writer returned empty strings
+  | "local-filter" // quantity or term overlap check failed before the judge
+  | "judge-veto" // the judge scored support below the cutoff
+  | "stale-outline"; // migration only: a cited line changed under the current outline
+export type Omission = { reason: OmissionReason; sectionIds: string[]; score?: number };
+export type HighlightStats = { lines: number; chars: number; sections: number };
+
+/** Highlight size and scope: how many lines, characters and top-level
+ * sections one clickable highlight spans. */
+export function highlightStats(sectionIds: string[], passages: ReadonlyMap<string, BillLine>): HighlightStats {
+  const sections = new Set(sectionIds.map((id) => id.split(/[-~:]/)[0]));
+  const chars = sectionIds.reduce((n, id) => n + (passages.get(id)?.text.length ?? 0), 0);
+  return { lines: sectionIds.length, chars, sections: sections.size };
+}
+
 // The exact quotations already live in the stored source, addressed by
 // (textHash, citationVersion, sectionId). Pin the rendered bodies too:
 // a parser change must not transfer approval to a different passage.

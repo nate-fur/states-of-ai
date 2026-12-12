@@ -1,6 +1,6 @@
 import type { ActionCtx } from "../_generated/server";
 import type { BillLine } from "../../src/lib/bill/parse";
-import { evidenceHash, evidenceIds, type CitedClaim, type VerifiedClaim } from "../../src/lib/bill/evidence";
+import { evidenceHash, evidenceIds, type CitedClaim, type Omission, type VerifiedClaim } from "../../src/lib/bill/evidence";
 import { ask, type NoulQuestion } from "./typesafe";
 
 // Like the takeaway writer, give the independent judge ONLY the
@@ -28,6 +28,7 @@ function question(claim: CitedClaim, passages: ReadonlyMap<string, BillLine>): N
  * negative verdict, aborts publication so the previous revision survives. */
 export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passages: ReadonlyMap<string, BillLine>) {
   const accepted = new Map<CitedClaim, VerifiedClaim>();
+  const rejected = new Map<CitedClaim, Omission>();
   let calls = 0;
   let batch: CitedClaim[] = [];
   let questions: Record<string, NoulQuestion> = {};
@@ -46,6 +47,8 @@ export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passag
       }
       if (answer.noul >= MIN_SUPPORT) {
         accepted.set(claim, { ...claim, evidenceHash: await evidenceHash(claim, passages) });
+      } else {
+        rejected.set(claim, { reason: "judge-veto", sectionIds: claim.sectionIds, score: answer.noul });
       }
     }
     batch = [];
@@ -54,15 +57,17 @@ export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passag
   }
 
   for (const claim of claims) {
-    if (!claim.title.trim() || !claim.text.trim() || !evidenceIds(claim, passages).length) continue;
+    const skip = (reason: Omission["reason"]) => rejected.set(claim, { reason, sectionIds: claim.sectionIds });
+    if (!claim.title.trim() || !claim.text.trim()) { skip("writer-abstained"); continue; }
+    if (!evidenceIds(claim, passages).length) { skip("local-filter"); continue; }
     const q = question(claim, passages);
     const chars = JSON.stringify(q).length;
-    if (chars > BATCH_CHARS) continue; // Never decide on truncated evidence.
+    if (chars > BATCH_CHARS) { skip("oversized"); continue; } // Never decide on truncated evidence.
     if (size + chars > BATCH_CHARS) await flush();
     questions[`support_${batch.length}`] = q;
     batch.push(claim);
     size += chars;
   }
   await flush();
-  return { accepted, calls };
+  return { accepted, rejected, calls };
 }
