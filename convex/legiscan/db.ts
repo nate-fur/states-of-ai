@@ -173,7 +173,7 @@ export const billsWithText = internalQuery({
       const probabilities: Record<string, number> = {};
       for (const r of rows) if (r.probability !== undefined) probabilities[r.regulationArea] = r.probability;
       const current = rows.filter((r) => r.textHash === b.textHash && r.state === state);
-      if (migrate && !current.some((r) => !r.evidenceVersion)) continue;
+      if (migrate && current.length === b.regulationAreas.length && current.every((r) => r.evidenceVersion)) continue;
       out.push({
         externalId: b.externalId,
         shortTitle: b.shortTitle,
@@ -188,7 +188,7 @@ export const billsWithText = internalQuery({
         probabilities,
         changeHash: b.changeHash,
         textHash: b.textHash,
-        storageId: t?.textHash === b.textHash ? t.storageId : null,
+        storageId: t?.textHash === b.textHash && t.state === state ? t.storageId : null,
       });
     }
     return out;
@@ -340,17 +340,21 @@ export const billsForArea = internalQuery({
     const byBill = new Map(areaRows.map((r) => [r.externalId, r]));
     const inputs: TierBill[] = bills
       .filter((r) => r.regulationAreas.includes(regulationArea))
-      .map((r) => ({
-        externalId: r.externalId,
-        number: r.number,
-        title: r.title,
-        shortTitle: r.shortTitle,
-        status: r.status,
-        date: r.date,
-        session: r.session,
-        summary: byBill.get(r.externalId)?.summary ?? r.gist,
-        takeaways: byBill.has(r.externalId) ? publishedTakeaways(byBill.get(r.externalId)!) : [],
-      }));
+      .map((r) => {
+        const annotation = byBill.get(r.externalId);
+        const current = annotation?.textHash === r.textHash ? annotation : null;
+        return {
+          externalId: r.externalId,
+          number: r.number,
+          title: r.title,
+          shortTitle: r.shortTitle,
+          status: r.status,
+          date: r.date,
+          session: r.session,
+          summary: current?.summary ?? r.gist,
+          takeaways: current ? publishedTakeaways(current) : [],
+        };
+      });
     return { bills: inputs, markerId: marker?._id ?? null };
   },
 });

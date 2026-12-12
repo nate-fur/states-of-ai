@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import { AREAS, STATES } from "../convex/seedData";
-import { describeBill } from "../convex/legiscan/describe";
+import { describeBill, migrateTakeaways } from "../convex/legiscan/describe";
 import { MAX_TEXT_CHARS, parseRawHits } from "../convex/legiscan/parse";
 import sample from "../data/samples/legiscan/bills/CA_SB524_1978757.json";
 import text from "../data/samples/legiscan/bills/CA_SB524_text.json";
@@ -29,7 +29,7 @@ afterEach(() => {
 function providers() {
   const options = {
     tag: true, failNote: false, failWriter: false, discovered: true, cites: ["c13663-a"], support: 0.98,
-    skipGroups: false, excerpts: [] as string[][], verdicts: [] as number[],
+    skipGroups: false, extraGroups: [] as string[][], excerpts: [] as string[][], verdicts: [] as number[],
   };
   const search = { bill_id: sample.bill.bill_id, change_hash: sample.bill.change_hash };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
@@ -71,7 +71,7 @@ function providers() {
       shortTitle: "Police AI use", gist: "Report AI use.",
       regulationAreas: options.tag ? { gov: {
         summary: "Disclosures",
-        groups: options.skipGroups ? [] : [{ sectionIds: options.cites }],
+        groups: options.skipGroups ? [] : [options.cites, ...options.extraGroups].map((sectionIds) => ({ sectionIds })),
       } } : {},
     };
     return Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }] });
@@ -131,6 +131,34 @@ test("the writer receives only selected quotes and cannot invent its own anchors
   }]);
 });
 
+test("migration spends no writer calls on passing claims and never drafts more replacements than needed", async () => {
+  const options = providers();
+  const ctx = { runMutation: vi.fn() } as unknown as Parameters<typeof describeBill>[0];
+  const input = {
+    state, number: "AB 1", session: "2026", title: "AI", status: "pending" as const,
+    areas: [{ key: "gov", label: "Government", description: "" }],
+    text: "SECTION 1. Reporting.\n(a) Report AI use.\n(b) Report AI use quarterly.\n(c) Disclose AI use.\n(d) Report AI systems.",
+  };
+  const approved = { title: "AI use", text: "Report AI use.", sectionIds: ["s1-a"] };
+  const bill = { shortTitle: "AI", gist: "AI reporting.", annotations: [
+    { regulationArea: "gov", summary: "Reporting.", takeaways: [approved] },
+  ] };
+  const first = await migrateTakeaways(ctx, input, bill);
+  expect(first.writerCalls).toBe(0);
+  expect(first.evidenceCalls).toBe(1);
+  expect(first.regulationAreas[0].takeaways).toMatchObject([approved]);
+
+  bill.annotations[0].takeaways.push({ title: "No AI reports", text: "Never report AI use.", sectionIds: ["s1-b"] });
+  options.cites = ["s1-a"];
+  options.extraGroups = [["s1-c"], ["s1-d"]];
+  options.verdicts = [0.98, 0.01, 0.2];
+  const second = await migrateTakeaways(ctx, input, bill);
+  expect(options.excerpts).toEqual([["Disclose AI use."]]);
+  expect(second.writerCalls).toBe(2);
+  expect(second.evidenceCalls).toBe(2);
+  expect(second.regulationAreas[0].takeaways).toEqual(first.regulationAreas[0].takeaways);
+});
+
 test("migration keeps approved legacy claims, regenerates rejected ones and skips completed bills", async () => {
   const t = create();
   const options = providers();
@@ -166,6 +194,7 @@ test("migration keeps approved legacy claims, regenerates rejected ones and skip
   await migrate();
   expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
   await expect(t.action(internal.legiscan.rerun.redescribe, { unverifiedOnly: true })).rejects.toThrow("Select a state");
+  await expect(t.action(internal.legiscan.rerun.redescribe, { state, batchSize: 0 })).rejects.toThrow("Invalid batch size");
 });
 
 test("an invalid evidence response cannot publish unchecked highlights", async () => {

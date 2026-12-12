@@ -120,7 +120,13 @@ Use a headline under eight words and one or two sentences under 35 words. Preser
   return { title: result.title.trim(), text: result.text.trim() };
 }
 
-export async function describeBill(ctx: ActionCtx, input: DescribeInput, retained: AreaText[] = []): Promise<DescribeResult> {
+type Retained = AreaText & { limit: number };
+
+export function describeBill(ctx: ActionCtx, input: DescribeInput): Promise<DescribeResult> {
+  return generate(ctx, input, []);
+}
+
+async function generate(ctx: ActionCtx, input: DescribeInput, retained: Retained[]): Promise<DescribeResult> {
   const citationVersion = outlineVersion(input.text);
   const lines = parseBill(input.text, citationVersion);
   const source = writerSource(lines, MAX_TEXT_CHARS);
@@ -160,7 +166,7 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput, retaine
       const sectionIds = [...new Set(item.sectionIds)];
       if (sectionIds.some((id) => !substantive(passages.get(id)!))) continue;
       const signature = JSON.stringify(sectionIds.slice().sort());
-      if (seen.has(signature) || seen.size >= 5) continue;
+      if (seen.has(signature) || takeaways.length + group.length >= (prior?.limit ?? 5)) continue;
       seen.add(signature);
       let draft = unique.get(signature);
       if (!draft) {
@@ -215,16 +221,21 @@ export async function migrateTakeaways(ctx: ActionCtx, input: DescribeInput, bil
   }
   const { accepted, calls } = await checkEvidence(ctx, candidates, passages);
   const rewrite: Area[] = [];
+  const retained: Retained[] = [];
   const regulationAreas: AreaText[] = input.areas.map((area) => {
     const old = bill.annotations.find((a) => a.regulationArea === area.key);
     if (!old) throw new Error("Missing matching annotation for migration");
     const takeaways = old.takeaways.flatMap((t) => accepted.get(t) ?? []);
-    if (!takeaways.length || takeaways.length !== old.takeaways.length) rewrite.push(area);
-    return { key: area.key, summary: old.summary, citationVersion, takeaways };
+    const verified = { key: area.key, summary: old.summary, citationVersion, takeaways };
+    if (takeaways.length !== old.takeaways.length && passages.size) {
+      rewrite.push(area);
+      retained.push({ ...verified, limit: Math.min(old.takeaways.length, 5) });
+    }
+    return verified;
   });
   const result = { shortTitle: bill.shortTitle, gist: bill.gist, regulationAreas, writerCalls: 0, evidenceCalls: calls };
   if (!rewrite.length) return result;
-  const updated = await describeBill(ctx, { ...input, areas: rewrite }, regulationAreas);
+  const updated = await generate(ctx, { ...input, areas: rewrite }, retained);
   result.writerCalls = updated.writerCalls;
   result.evidenceCalls += updated.evidenceCalls;
   result.regulationAreas = regulationAreas.map((a) => updated.regulationAreas.find((b) => b.key === a.key) ?? a);

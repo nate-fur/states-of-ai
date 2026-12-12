@@ -69,6 +69,9 @@ async function queueByState(
   job: "reclassify" | "redescribe" | "migrateTakeaways",
   args: { state?: string; externalIds?: string[]; batchSize?: number },
 ): Promise<{ states: number; bills: number }> {
+  if (args.batchSize !== undefined && (!Number.isSafeInteger(args.batchSize) || args.batchSize < 1)) {
+    throw new Error("Invalid batch size");
+  }
   const all = await ctx.runQuery(internal.legiscan.db.billIds, { state: args.state });
   const ids = args.externalIds ? all.filter((b) => args.externalIds!.includes(b.externalId)) : all;
   const byState = new Map<string, string[]>();
@@ -84,7 +87,7 @@ async function queueByState(
       state: code,
       runId,
       queue,
-      batchSize: args.batchSize ?? 2,
+      batchSize: args.batchSize ?? 1,
       touched: [],
       counts: emptyCounts(),
     });
@@ -140,8 +143,9 @@ export const batch = internalAction({
       }
       try {
         const text = await blob.text();
-        // The text is in hand, so refresh the parse counts the reader shows.
-        await ctx.runMutation(internal.legiscan.db.patchTextCounts, { externalId: bill.externalId, ...countText(text) });
+        if (!migrate) {
+          await ctx.runMutation(internal.legiscan.db.patchTextCounts, { externalId: bill.externalId, ...countText(text) });
+        }
         const input = { state, number: bill.number, title: bill.title, status: bill.status, session: bill.session, text };
 
         let keys = bill.regulationAreas;

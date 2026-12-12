@@ -363,7 +363,7 @@ export function BillReader({
                   disabled={!g.items.length}
                   aria-expanded={g.items.length ? isOpen : undefined}
                   onClick={() => setClosedG((s) => ({ ...s, [g.k]: !s[g.k] }))}
-                  className="flex w-full cursor-pointer flex-col gap-2 overflow-hidden border-0 bg-transparent px-7 pt-3 pb-3.5 text-left text-ink"
+                  className="flex w-full cursor-pointer flex-col gap-2 overflow-hidden border-0 bg-transparent px-7 pt-3 pb-3.5 text-left text-ink disabled:cursor-default"
                 >
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="flex min-w-0 flex-1 items-center gap-2.5 font-map-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink">
