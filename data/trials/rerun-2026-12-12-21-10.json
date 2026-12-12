@@ -1,0 +1,259 @@
+{
+  "summary": {
+    "model": "gpt-6-luna",
+    "bills": 3,
+    "billsWithTakeaways": 3,
+    "takeaways": 7,
+    "errors": 0,
+    "omissions": {
+      "judge-veto": 2
+    },
+    "usage": {
+      "openaiCalls": 12,
+      "typesafeCalls": 3,
+      "inputTokens": 17013,
+      "outputTokens": 3812,
+      "reasoningTokens": 2177
+    }
+  },
+  "results": [
+    {
+      "externalId": "2035307",
+      "state": "PA",
+      "number": "SB 806",
+      "textHash": "6c64795e3faa795ce3e702ef0110892b",
+      "writerCalls": 4,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "transparency",
+          "summary": "Pennsylvania requires clear, conspicuous AI disclosures for certain misleading advertisements, with enforcement by public officials and courts.",
+          "takeaways": [
+            {
+              "title": "AI Ad Disclosure Requirements",
+              "text": "Advertisers may not knowingly, recklessly or willfully run synthetic-content ads creating false perceptions about goods or services without clear, conspicuous AI disclosure, except for evidently fictional, satirical and text-only content.",
+              "sectionIds": [
+                "s3:p:2",
+                "s3-1~2",
+                "s3-2~2",
+                "s3-3",
+                "s3-3-i",
+                "s3-3-ii",
+                "s3-4",
+                "s3-5",
+                "s3-6",
+                "s4-a",
+                "s4-a-1",
+                "s4-a-2",
+                "s4-a-3",
+                "s4-b",
+                "s4-b-1",
+                "s4-b-2",
+                "s4-b-3"
+              ]
+            },
+            {
+              "title": "Officials May Seek Injunctions and Penalties",
+              "text": "The Attorney General or appropriate district attorney may seek injunctions under stated belief and public-interest conditions or sue for violations; courts may award damages, fines up to $3,000, and actual attorney fees and court costs.",
+              "sectionIds": [
+                "s5-a",
+                "s5-b",
+                "s5-c",
+                "s5-c-1",
+                "s5-c-2"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 17,
+              "chars": 2804,
+              "sections": 2
+            },
+            {
+              "lines": 5,
+              "chars": 801,
+              "sections": 1
+            }
+          ]
+        },
+        {
+          "key": "deepfakes",
+          "summary": "Pennsylvania requires AI-content disclosures in some misleading consumer advertisements, but creates no election-specific or intimate-image rules.",
+          "takeaways": [
+            {
+              "title": "Disclosure for Synthetic-Content Ads",
+              "text": "Advertisers may not knowingly, recklessly, or willfully disseminate ads using synthetic content to create a false perception about goods’ or services’ nature, origin, or authenticity without clear, conspicuous AI disclosure, shown the first time the content appears in the same medium and, when technically feasible, made permanent or extraordinarily difficult to remove; exceptions cover evidently fictional content, parody, satire, commentary, criticism, and text-only content.",
+              "sectionIds": [
+                "s4-a",
+                "s4-a-1",
+                "s4-a-2",
+                "s4-a-3",
+                "s4-b",
+                "s4-b-1",
+                "s4-b-2",
+                "s4-b-3"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 8,
+              "chars": 978,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2118926",
+      "state": "AK",
+      "number": "SB 250",
+      "textHash": "7994c1792c60a32c0225026862c79632",
+      "writerCalls": 6,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Alaska requires covered data centers to bear their utility costs and meet contract, community-benefit, and end-of-life planning requirements.",
+          "takeaways": [
+            {
+              "title": "Utilities Must Assign Data Center Costs",
+              "text": "Electric and gas utilities must contract with data center customers, assign them service-related costs, and require financial security for capital investments exceeding $1 million; the section excludes centers below both stated consumption thresholds.",
+              "sectionIds": [
+                "s1",
+                "s1-r",
+                "c42.05.435-a",
+                "c42.05.435-c",
+                "c42.05.435-d",
+                "c42.05.435-g",
+                "c42.05.435-g-1",
+                "c42.05.435-g-2",
+                "c42.05.435-g-3",
+                "c42.05.435-h",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2"
+              ]
+            },
+            {
+              "title": "Contracts Limit Backup Power",
+              "text": "A contract must prioritize renewable generation, storage, and demand response; restrict fossil-fuel backup to emergencies and testing and limited duration; require annual reporting to the commission; and prevent increased emissions or effects on other customers or shifted fuel or reliability risk. The section does not apply to data centers consuming less than 15 megawatts of peak electric demand and 1.5 billion standard cubic feet of gas annually.",
+              "sectionIds": [
+                "c42.05.435-f",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2"
+              ]
+            },
+            {
+              "title": "Data-Center Decommissioning Plans",
+              "text": "Data-center builders must file plans covering equipment removal, secure data destruction, asset recovery, site restoration, and compliance; the department may require revisions, and customers must file before contract approval. Centers consuming less than 15 megawatts of utility peak demand and 1.5 billion standard cubic feet of utility gas annually are exempt.",
+              "sectionIds": [
+                "c42.05.435-k",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2",
+                "c46.03.125:p:1",
+                "c46.03.125-a-1",
+                "c46.03.125-a-2",
+                "c46.03.125-a-3",
+                "c46.03.125-b",
+                "c46.03.125-c",
+                "c46.03.125-c-1",
+                "c46.03.125-c-2"
+              ]
+            }
+          ],
+          "omissions": [
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c42.05.435-e",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2"
+              ],
+              "score": 0.41,
+              "title": "Contracts Must Assign Data Center Costs",
+              "text": "Contracts must analyze and directly assign variable service costs to data centers through separate customer-specific adjustments, without increasing other customers’ adjustments; this section excludes centers below either stated consumption threshold."
+            },
+            {
+              "reason": "judge-veto",
+              "sectionIds": [
+                "c42.05.435-i",
+                "c42.05.435-i-1",
+                "c42.05.435-i-2",
+                "c42.05.435-j",
+                "c42.05.435-j-1",
+                "c42.05.435-j-1-A",
+                "c42.05.435-j-1-B",
+                "c42.05.435-j-2",
+                "c42.05.435-j-3",
+                "c42.05.435-j-4",
+                "c42.05.435-l",
+                "c42.05.435-l-1",
+                "c42.05.435-l-2"
+              ],
+              "score": 0.43,
+              "title": "Municipal Data Center Agreements",
+              "text": "A municipality must secure a community benefit agreement before utility-contract approval and construction, including specified heat, water, broadband and digital-equity terms; exemptions apply below both usage thresholds."
+            }
+          ],
+          "highlights": [
+            {
+              "lines": 13,
+              "chars": 3878,
+              "sections": 2
+            },
+            {
+              "lines": 4,
+              "chars": 739,
+              "sections": 1
+            },
+            {
+              "lines": 12,
+              "chars": 1387,
+              "sections": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "externalId": "2152950",
+      "state": "PA",
+      "number": "SB 1344",
+      "textHash": "b715b9653c2b5b8df90065c46c62fb7b",
+      "writerCalls": 2,
+      "evidenceCalls": 1,
+      "areas": [
+        {
+          "key": "dc",
+          "summary": "Repeals the state’s data center equipment sales-tax incentive program; it adds no data center energy, water, siting or grid-cost rules.",
+          "takeaways": [
+            {
+              "title": "Article XXIX-D Repealed",
+              "text": "The excerpt repeals Article XXIX-D of the Tax Reform Code of 1971, identified as the act of March 4, 1971 (P.L. 6, No. 2).",
+              "sectionIds": [
+                "s1",
+                "s1:p:1"
+              ]
+            }
+          ],
+          "omissions": [],
+          "highlights": [
+            {
+              "lines": 2,
+              "chars": 107,
+              "sections": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

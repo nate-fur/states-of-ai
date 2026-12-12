@@ -35,6 +35,15 @@ Regression check on all 30 sample texts (single-id groups, old vs new `evidenceG
 
 Not yet checked: published takeaways elsewhere that cite bracketed (deleted) text. The reader does not apply `deletedIds`. The user declined a reader-side check (Dec 12); a verification-only migration would drop them when authorized.
 
+## Session 2 trial rerun (Dec 12)
+
+Same 30 bills, current stored texts, `gpt-6-luna` + Jev, run from the cloud session with `scripts/trial-rerun.mts` (keys injected by the environment proxy; no Convex writes). Results: `data/trials/rerun-2026-12-12-21-01.json` (full) and `-21-10.json` (AK SB 250, PA SB 806, PA SB 1344 after the repeal-lead-in fix).
+
+- Full run: **27/30 bills, 104 takeaways** (was 25/30, 92), 147 OpenAI + 28 Jev calls, 194k input / 45k output tokens, 0 errors. Lost rules: 19 judge vetoes, 10 incomplete groups, 2 no-selection, 1 local filter, 1 writer abstention. Highlights: median 4 lines / 653 chars, max 23 lines / 3,505 chars; 11 of 104 span more than one section.
+- Recovered: AK SB 250, PA HR 564. Subset rerun then recovered PA SB 806 (3), AK SB 250 (3) and PA SB 1344 (1: the repeal itself). Only NJ A 4015 is empty, correctly. **Runs are not deterministic:** PA SB 806 went 0 → 3 between runs on the same code path, so treat single-run counts as noisy.
+- Judge spot-check: it vetoed AK's "excludes centers below **either** threshold" (the text requires both) at 0.41. Good.
+- Open quality issues: the selector still builds multi-rule groups (AK's first kept takeaway spans 13 lines across AS 42.05.381(r) and four subsections of 42.05.435; PA SB 806's transparency group includes the whole "clear and conspicuous" definition). PA SB 1344's group for Section 2 (18 lines) failed because quoted definitions parsed as paragraphs break the `(e)` list. Writer phrasing "The excerpt repeals…" is awkward.
+
 ## Next steps, in order
 
 1. Reproduce the five empty results offline. **AK SB 250:** confirm the exclusion includes both thresholds, not page header “34”. **PA HR 564:** `RESOLVED` directives were merged with preamble prose; isolate the actual study and reporting obligation without implying a mandate on data centers. **PA SB 806:** one overly broad advertising group scored 0.73; separate duties and keep the subsection (b) exceptions. **PA SB 1344:** separate repeal, reporting, transfer and spending conditions; do not present the bracketed repealed incentive as current. **NJ A 4015:** child privacy bill tagged chatbots; evaluate the tag rather than inventing a chatbot rule.

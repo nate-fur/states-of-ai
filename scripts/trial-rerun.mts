@@ -5,6 +5,7 @@
 //
 //   npx convex codegen --system-udfs --typecheck disable
 //   npx -y tsx --env-file=.env.local scripts/trial-rerun.mts
+//   (TRIAL_IDS=2152950,2035307 for a subset; in a cloud session add NODE_USE_ENV_PROXY=1)
 //
 // Needs OPENAI_API_KEY and TYPESAFE_API_KEY. Keys stay on this machine.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -18,7 +19,8 @@ const MAX_TYPESAFE = Number(process.env.TRIAL_MAX_TYPESAFE_CALLS ?? 60);
 // Same nonrandom sample, in the original order (docs/takeaway-handoff.md).
 const IDS = `1931363 2109445 1903879 1970030 2060937 2092601 1949687 2035307 2072055 2117138
 2131588 2153541 2051282 2148684 2069496 2110864 2090126 2118926 2157542 2157228
-2155198 2154558 2109776 2112166 2152957 2152950 2150392 2149138 2155692 2154566`.split(/\s+/);
+2155198 2154558 2109776 2112166 2152957 2152950 2150392 2149138 2155692 2154566`.split(/\s+/)
+  .filter((id) => !process.env.TRIAL_IDS || process.env.TRIAL_IDS.split(",").includes(id));
 
 process.env.CLASSIFIER_MODEL ??= "gpt-6-luna"; // the model of the earlier trial runs
 for (const key of ["OPENAI_API_KEY", "TYPESAFE_API_KEY"]) {

@@ -15,7 +15,8 @@ export type OmissionReason =
   | "judge-veto" // the judge scored support below the cutoff
   | "deleted-text" // cites a line the bill strikes or repeals ("[...]")
   | "stale-outline"; // migration only: a cited line changed under the current outline
-export type Omission = { reason: OmissionReason; sectionIds: string[]; score?: number };
+// Vetoed and filtered drafts keep their wording so reviewers can judge the judge.
+export type Omission = { reason: OmissionReason; sectionIds: string[]; score?: number; title?: string; text?: string };
 export type HighlightStats = { lines: number; chars: number; sections: number };
 
 /** Highlight size and scope: how many lines, characters and top-level
@@ -134,6 +135,7 @@ export function evidenceGroups(lines: BillLine[], passages: ReadonlyMap<string, 
   const sibling = /^(?:[^.]{0,40}\.--)?\s*subsection \(([a-z]{1,2})\)\s+(?:does|shall) not (?:apply to|include)\b/i;
   const siblingExclusions: [string, string][] = [];
   const deleted = deletedIds(lines);
+  const repeals = new Set(lines.filter((l, i) => !deleted.has(l.id) && lines[i + 1] && deleted.has(lines[i + 1].id)).map((l) => l.id));
   const stack: BillLine[] = [];
   let section: BillLine | undefined;
   for (const line of lines) {
@@ -185,7 +187,9 @@ export function evidenceGroups(lines: BillLine[], passages: ReadonlyMap<string, 
       const line = passages.get(id);
       if (!line || !substantive(line) || deleted.has(id)) return [];
       for (const parent of parents.get(id) ?? []) ids.add(parent);
-      const list = children.get(id) ?? [];
+      // "Article XXIX-D ... is repealed:" lists only deleted text; nothing live can follow.
+      const list = (children.get(id) ?? []).filter((child) => !deleted.has(child));
+      if ((children.get(id)?.length || repeals.has(id)) && !list.length) continue;
       if (line.text.endsWith(":") || threshold.test(line.text) || (list.length && dangling(line))) {
         // Keep cumulative tests and exclusion lists whole. A single duty
         // under "shall do all of the following" can stand with its lead-in.

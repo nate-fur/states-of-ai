@@ -148,8 +148,8 @@ test("every rule an area loses records why, and kept highlights record their siz
     highlights: [{ lines: 2, chars: 33, sections: 1 }],
     omissions: [
       { reason: "incomplete-group", sectionIds: ["s1-a"] },
-      { reason: "judge-veto", sectionIds: ["s1-b"], score: 0.5 },
-      { reason: "local-filter", sectionIds: ["s1-c"] },
+      { reason: "judge-veto", sectionIds: ["s1-b"], score: 0.5, title: "Report AI", text: "Disclose AI use." },
+      { reason: "local-filter", sectionIds: ["s1-c"], title: "Report AI", text: "Disclose AI use." },
     ],
   }]);
   // Diagnostics never reach the stored annotation.
@@ -208,7 +208,7 @@ test("historical verification keeps approved claims without drafting replacement
   expect(second.writerCalls).toBe(0);
   expect(second.evidenceCalls).toBe(1);
   expect(second.regulationAreas[0].takeaways).toEqual(first.regulationAreas[0].takeaways);
-  expect(second.diagnostics[0].omissions).toEqual([{ reason: "judge-veto", sectionIds: ["s1-b"], score: 0.01 }]);
+  expect(second.diagnostics[0].omissions).toEqual([{ reason: "judge-veto", sectionIds: ["s1-b"], score: 0.01, title: "No AI reports", text: "Never report AI use." }]);
 });
 
 test.each([true, false])("verification only uses Jev, preserves grades and skips completed bills (approved: %s)", async (approved) => {

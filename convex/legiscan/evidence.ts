@@ -48,7 +48,7 @@ export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passag
       if (answer.noul >= MIN_SUPPORT) {
         accepted.set(claim, { ...claim, evidenceHash: await evidenceHash(claim, passages) });
       } else {
-        rejected.set(claim, { reason: "judge-veto", sectionIds: claim.sectionIds, score: answer.noul });
+        rejected.set(claim, { reason: "judge-veto", sectionIds: claim.sectionIds, score: answer.noul, title: claim.title, text: claim.text });
       }
     }
     batch = [];
@@ -57,7 +57,7 @@ export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passag
   }
 
   for (const claim of claims) {
-    const skip = (reason: Omission["reason"]) => rejected.set(claim, { reason, sectionIds: claim.sectionIds });
+    const skip = (reason: Omission["reason"]) => rejected.set(claim, { reason, sectionIds: claim.sectionIds, title: claim.title, text: claim.text });
     if (!claim.title.trim() || !claim.text.trim()) { skip("writer-abstained"); continue; }
     if (!evidenceIds(claim, passages).length) { skip("local-filter"); continue; }
     const q = question(claim, passages);

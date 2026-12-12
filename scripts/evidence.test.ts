@@ -165,6 +165,8 @@ test("PA SB 1344: the bracketed repealed article is never offered or cited", () 
   const offered = writerSource(lines, 1e6, deleted).ids;
   expect(offered.filter((id) => id.endsWith("_D") || id.includes("_D-") || id.includes("_D:"))).toEqual([]);
   expect(offered).toContain("c3003.26-d");
+  // The repeal itself stands: "Article XXIX-D ... is repealed:" lists only deleted text.
+  expect(complete(["s1", "s1:p:1"])).toEqual(["s1", "s1:p:1"]);
   // AK prints "[DELETED TEXT BRACKETED]" in page headers; nothing operative is deleted there.
   expect(deletedIds(stored("AK_SB250").lines).size).toBe(0);
 });
