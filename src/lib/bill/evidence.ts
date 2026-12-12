@@ -1,9 +1,19 @@
 import type { BillLine } from "./parse";
 
 export type CitedClaim = { title: string; text: string; sectionIds: string[] };
+export type VerifiedClaim = CitedClaim & { evidenceHash: string };
 
-// Fast negative checks for *all* revisions, including annotations written
-// before model review. A pass is not a determination of legal accuracy.
+// The exact quotations already live in the stored source, addressed by
+// (textHash, citationVersion, sectionId). Pin the rendered bodies too:
+// a parser change must not transfer approval to a different passage.
+export async function evidenceHash(claim: CitedClaim, passages: ReadonlyMap<string, BillLine>) {
+  const payload = [claim.title, claim.text, claim.sectionIds.map((id) => [id, passages.get(id)!.text])];
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Fast negative checks before model review. A pass alone is not approval.
 const boilerplate = /\b(?:amended|added|reenacted|repealed)\s+(?:and\s+reenacted\s+)?to read(?: as(?: follows)?)?[:.]?$|^(?:as follows|definitions?|short title|effective date|severability|findings)[:.]?$/i;
 const stop = new Set("the and for are with this that from any has must shall may can not only under into their have will when who such other than all before after within which each also but law bill section state use using".split(" "));
 
@@ -36,24 +46,20 @@ function quantities(text: string) {
   return facts;
 }
 
-/** Only return ids whose actual rendered bodies plausibly support the
- * takeaway together. Never search the rest of the bill for a keyword hit. */
+export function substantive(line: BillLine): boolean {
+  const body = line.text.trim();
+  if (!body || boilerplate.test(body)) return false;
+  if ((line.kind === "act" || line.kind === "section") && body.split(/\s+/).length <= 4
+    && !/\d|\b(?:shall|must|may|prohibited|required|applies)\b/i.test(body)) return false;
+  return true;
+}
+
+/** Require the whole selected group, never silently remove a premise. */
 export function evidenceIds(claim: CitedClaim, passages: ReadonlyMap<string, BillLine>): string[] {
-  const ids: string[] = [];
-  const bodies: string[] = [];
-  for (const id of new Set(claim.sectionIds)) {
-    const line = passages.get(id);
-    if (!line) return []; // A missing premise can change the entire meaning.
-    const body = line.text.trim();
-    if (!body || boilerplate.test(body)) continue;
-    if ((line.kind === "act" || line.kind === "section") && body.split(/\s+/).length <= 4
-      && !/\d|\b(?:shall|must|may|prohibited|required|applies)\b/i.test(body)) continue;
-    ids.push(id);
-    bodies.push(body);
-  }
-  if (!ids.length) return [];
+  const ids = [...new Set(claim.sectionIds)];
+  if (!ids.length || ids.some((id) => !passages.has(id) || !substantive(passages.get(id)!))) return [];
   const assertion = `${claim.title} ${claim.text}`;
-  const evidence = bodies.join(" ");
+  const evidence = ids.map((id) => passages.get(id)!.text).join(" ");
   const facts = quantities(evidence);
   for (const fact of quantities(assertion)) if (!facts.has(fact)) return [];
 

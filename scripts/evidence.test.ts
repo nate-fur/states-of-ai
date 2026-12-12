@@ -86,9 +86,10 @@ test("the judge sees only each claim's exact evidence and can veto a plausible w
     model: "test", usage: { input_tokens: 0, output_tokens: 0 },
     answers: { support_0: { type: "noul", noul: 0.96 }, support_1: { type: "noul", noul: 0.15 } },
   });
-  expect(await checkEvidence({} as Parameters<typeof ask>[0], claims, passages)).toBe(1);
+  const { calls, accepted } = await checkEvidence({} as Parameters<typeof ask>[0], claims, passages);
+  expect(calls).toBe(1);
   const { questions } = vi.mocked(ask).mock.calls[0][1];
   expect(Object.keys(questions)).toEqual(["support_0", "support_1"]);
   expect(questions.support_1.instructions).toMatchObject({ evidence: [passages.get("s3-a")!.text] });
-  expect(claims.map((c) => c.sectionIds.length)).toEqual([4, 0, 0]);
+  expect([...accepted.values()]).toEqual([{ ...claims[0], evidenceHash: expect.stringMatching(/^[a-f0-9]{64}$/) }]);
 });

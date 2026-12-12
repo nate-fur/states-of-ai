@@ -1,9 +1,9 @@
 import type { ActionCtx } from "../_generated/server";
 import type { BillLine } from "../../src/lib/bill/parse";
-import { evidenceIds, type CitedClaim } from "../../src/lib/bill/evidence";
+import { evidenceHash, evidenceIds, type CitedClaim, type VerifiedClaim } from "../../src/lib/bill/evidence";
 import { ask, type NoulQuestion } from "./typesafe";
 
-// The writer sees the whole document. Give the independent judge ONLY the
+// Like the takeaway writer, give the independent judge ONLY the
 // passages a user would see highlighted, never the gist or adjacent text.
 const MIN_SUPPORT = 0.8;
 const BATCH_CHARS = 40_000;
@@ -24,9 +24,10 @@ function question(claim: CitedClaim, passages: ReadonlyMap<string, BillLine>): N
   };
 }
 
-/** Mutate the draft before publication, never the stored bill. Uncertain
- * evidence loses its highlight; a provider failure follows normal retry. */
+/** Only a positive verdict admits a claim. A provider failure, unlike a
+ * negative verdict, aborts publication so the previous revision survives. */
 export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passages: ReadonlyMap<string, BillLine>) {
+  const accepted = new Map<CitedClaim, VerifiedClaim>();
   let calls = 0;
   let batch: CitedClaim[] = [];
   let questions: Record<string, NoulQuestion> = {};
@@ -38,32 +39,30 @@ export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passag
       questions,
     });
     calls++;
-    batch.forEach((claim, i) => {
+    for (const [i, claim] of batch.entries()) {
       const answer = answers[`support_${i}`];
       if (answer?.type !== "noul" || !Number.isFinite(answer.noul) || answer.noul < 0 || answer.noul > 1) {
         throw new Error("Invalid evidence check response");
       }
-      if (answer.noul < MIN_SUPPORT) claim.sectionIds = [];
-    });
+      if (answer.noul >= MIN_SUPPORT) {
+        accepted.set(claim, { ...claim, evidenceHash: await evidenceHash(claim, passages) });
+      }
+    }
     batch = [];
     questions = {};
     size = 0;
   }
 
   for (const claim of claims) {
-    claim.sectionIds = evidenceIds(claim, passages);
-    if (!claim.sectionIds.length) continue;
+    if (!claim.title.trim() || !claim.text.trim() || !evidenceIds(claim, passages).length) continue;
     const q = question(claim, passages);
     const chars = JSON.stringify(q).length;
-    if (chars > BATCH_CHARS) {
-      claim.sectionIds = []; // Never decide on truncated evidence.
-      continue;
-    }
+    if (chars > BATCH_CHARS) continue; // Never decide on truncated evidence.
     if (size + chars > BATCH_CHARS) await flush();
     questions[`support_${batch.length}`] = q;
     batch.push(claim);
     size += chars;
   }
   await flush();
-  return calls;
+  return { accepted, calls };
 }

@@ -3,6 +3,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { api } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import { GET } from "../src/app/api/bill/[state]/[number]/route";
+import { evidenceHash } from "../src/lib/bill/evidence";
+import { parseBill } from "../src/lib/bill/parse";
 import { billKey, billLabel, billPath } from "../src/lib/bill/types";
 import { fetchBillDetail } from "../src/components/bill/use-bill-detail";
 import { getState } from "../src/lib/map/data";
@@ -88,26 +90,30 @@ test("the API reserves numeric paths for IDs and never serves a mismatched respo
   expect((await get("AB 1651")).status).toBe(404);
 });
 
-test("legacy reader never highlights the first match of an ambiguous citation", async () => {
+test("the reader publishes only intact verified claim and quote pairs", async () => {
   const text = "SECTION 1. First.\n(a) Duty.\n(a) Exception.\n(b) Limit.";
+  const claim = { title: "Limit", text: "Limit.", sectionIds: ["s1-b"] };
+  const hash = await evidenceHash(claim, new Map(parseBill(text).map((l) => [l.id, l])));
   vi.stubGlobal("fetch", vi.fn(async () => new Response(text)));
   query.mockResolvedValue({
     bill: { ...bills[0], state: "CA", number: "AB 1651" },
     text: { url: "https://example.com/text" },
-    regulationAreas: [{ regulationArea: "gov", summary: "", takeaways: [
-      { title: "Limit", text: "Limit.", sectionIds: ["s1-a", "s1-b", "missing"] },
-      { title: "Limit", text: "Limit.", sectionIds: ["s1-b"] },
-      { title: "Audit deadline", text: "Report within 30 days.", sectionIds: ["s1-b"] },
+    regulationAreas: [{ regulationArea: "gov", summary: "", citationVersion: 2, takeaways: [
+      { ...claim, evidenceHash: hash, sectionIds: ["s1-a", "s1-b", "missing"] },
+      { ...claim, evidenceHash: hash },
+      { ...claim, evidenceHash: hash, title: "Changed after approval" },
+      claim,
     ] }],
   });
   const response = await GET(new Request("https://example.com"), {
     params: Promise.resolve({ state: "CA", number: "2100942" }),
   });
-  expect((await response.json()).regulationAreas[0].takeaways).toMatchObject([
-    { sectionIds: [], unresolved: 3 },
-    { sectionIds: ["s1-b"] },
-    { sectionIds: [], unresolved: 1 },
-  ]);
+  expect((await response.json()).regulationAreas[0].takeaways).toEqual([claim]);
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(text.replace("Limit.", "Different provision."))));
+  const changed = await GET(new Request("https://example.com"), {
+    params: Promise.resolve({ state: "CA", number: "2100942" }),
+  });
+  expect((await changed.json()).regulationAreas[0].takeaways).toEqual([]);
 });
 
 test("live map projection keeps the session and ID with each display number", async () => {

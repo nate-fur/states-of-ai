@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 
 // Reviewed against the exact text on display, not inferred from duplicate ids.
-// Apply on read so a rollout needs neither a rewrite nor new model calls.
+// Migration hints only. These must still pass the independent judge.
 // Each row is all-or-nothing: never mix outline versions within an area.
 type Review = {
   state: string;
@@ -85,6 +85,13 @@ const reviews: Review[] = [
 ];
 
 type Annotation = Doc<"billRegulationAreas">;
+
+/** A stored annotation is not necessarily published. Keep legacy rows
+ * available to the migration, not to public readers or the tier agent. */
+export function publishedTakeaways(row: Annotation) {
+  if (!row.evidenceVersion || !row.citationVersion) return [];
+  return row.takeaways.filter((t) => t.evidenceHash && t.sectionIds.length > 0);
+}
 
 export function reviewedCitations(row: Annotation): Annotation {
   if (row.citationVersion || row.reviewedAt) return row;

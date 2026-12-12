@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { classifyBill, type Area } from "./classify";
-import { describeBill } from "./describe";
+import { describeBill, migrateTakeaways } from "./describe";
 import { tierArea } from "./tier";
 import { countText } from "../../src/lib/bill/parse";
 import { isOutOfBudget } from "./openai";
@@ -66,7 +66,7 @@ const queueArgs = {
 /** Group the wanted bills by state and schedule one batch chain per state. */
 async function queueByState(
   ctx: ActionCtx,
-  job: "reclassify" | "redescribe",
+  job: "reclassify" | "redescribe" | "migrateTakeaways",
   args: { state?: string; externalIds?: string[]; batchSize?: number },
 ): Promise<{ states: number; bills: number }> {
   const all = await ctx.runQuery(internal.legiscan.db.billIds, { state: args.state });
@@ -84,7 +84,7 @@ async function queueByState(
       state: code,
       runId,
       queue,
-      batchSize: args.batchSize ?? 10,
+      batchSize: args.batchSize ?? 2,
       touched: [],
       counts: emptyCounts(),
     });
@@ -101,13 +101,18 @@ export const reclassify = internalAction({
 
 /** Queue saved bills (one state, all, or specific externalIds) for the writer. */
 export const redescribe = internalAction({
-  args: queueArgs,
-  handler: (ctx, args) => queueByState(ctx, "redescribe", args),
+  args: { ...queueArgs, unverifiedOnly: v.optional(v.boolean()) },
+  handler: (ctx, args) => {
+    if (args.unverifiedOnly && !args.state && !args.externalIds?.length) {
+      throw new Error("Select a state or specific bills for evidence migration");
+    }
+    return queueByState(ctx, args.unverifiedOnly ? "migrateTakeaways" : "redescribe", args);
+  },
 });
 
 export const batch = internalAction({
   args: {
-    job: v.union(v.literal("reclassify"), v.literal("redescribe")),
+    job: v.union(v.literal("reclassify"), v.literal("redescribe"), v.literal("migrateTakeaways")),
     state: v.string(),
     runId: v.id("pipelineRuns"),
     queue: v.array(v.string()),
@@ -124,7 +129,8 @@ export const batch = internalAction({
     let stop = false;
 
     const areas: Area[] = await ctx.runQuery(internal.legiscan.db.areas, {});
-    const bills = await ctx.runQuery(internal.legiscan.db.billsWithText, { state, externalIds: batch });
+    const migrate = job === "migrateTakeaways";
+    const bills = await ctx.runQuery(internal.legiscan.db.billsWithText, { state, externalIds: batch, migrate });
 
     for (const bill of bills) {
       const blob = bill.storageId ? await ctx.storage.get(bill.storageId) : null;
@@ -177,8 +183,11 @@ export const batch = internalAction({
 
         // Write (or rewrite) the prose for the bill's areas.
         const tagged = keys.map((k) => areas.find((a) => a.key === k)).filter((a): a is Area => Boolean(a));
-        const prose = await describeBill(ctx, { ...input, areas: tagged });
-        c.openaiCalls++;
+        if (tagged.length !== keys.length) throw new Error("Unknown regulation area");
+        const prose = migrate
+          ? await migrateTakeaways(ctx, { ...input, areas: tagged }, bill)
+          : await describeBill(ctx, { ...input, areas: tagged });
+        c.openaiCalls += prose.writerCalls;
         c.typesafeCalls += prose.evidenceCalls;
         c.described++;
         await ctx.runMutation(internal.legiscan.db.saveClassification, {
@@ -188,6 +197,7 @@ export const batch = internalAction({
           relevance: relevance ?? bill.relevance,
           shortTitle: prose.shortTitle,
           gist: prose.gist,
+          migrationRowIds: migrate ? bill.annotations.map((a) => a._id) : undefined,
           regulationAreas: prose.regulationAreas.map((a) => ({ ...a, probability: probability(a.key) })),
         });
         // Summaries feed the tier agent too, so old and new areas are re-tiered.

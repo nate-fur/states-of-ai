@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { billStatus, citationVersion, takeaway } from "../schema";
+import { billStatus, verifiedTakeaway } from "../schema";
+import { publishedTakeaways, reviewedCitations } from "./citationReviews";
 import type { TierBill } from "./tier";
 import { recomputeStates } from "../scores";
 
@@ -154,8 +155,8 @@ export const patchTextCounts = internalMutation({
 
 /** Saved bills of a state with their stored text, for re-classification. */
 export const billsWithText = internalQuery({
-  args: { state: v.string(), externalIds: v.array(v.string()) },
-  handler: async (ctx, { state, externalIds }) => {
+  args: { state: v.string(), externalIds: v.array(v.string()), migrate: v.optional(v.boolean()) },
+  handler: async (ctx, { state, externalIds, migrate }) => {
     const want = new Set(externalIds);
     const bills = await ctx.db
       .query("bills")
@@ -171,8 +172,13 @@ export const billsWithText = internalQuery({
         .collect();
       const probabilities: Record<string, number> = {};
       for (const r of rows) if (r.probability !== undefined) probabilities[r.regulationArea] = r.probability;
+      const current = rows.filter((r) => r.textHash === b.textHash && r.state === state);
+      if (migrate && !current.some((r) => !r.evidenceVersion)) continue;
       out.push({
         externalId: b.externalId,
+        shortTitle: b.shortTitle,
+        gist: b.gist,
+        annotations: migrate ? current.map(reviewedCitations) : [],
         number: b.number,
         title: b.title,
         status: b.status,
@@ -204,8 +210,8 @@ const areaResult = v.object({
   key: v.string(),
   probability: v.optional(v.number()),
   summary: v.string(),
-  takeaways: v.array(takeaway),
-  citationVersion,
+  takeaways: v.array(verifiedTakeaway),
+  citationVersion: v.union(v.literal(2), v.literal(3)),
 });
 type AreaResult = (typeof areaResult)["type"];
 
@@ -223,13 +229,20 @@ export const saveClassification = internalMutation({
     shortTitle: v.string(),
     gist: v.string(),
     regulationAreas: v.array(areaResult),
+    migrationRowIds: v.optional(v.array(v.id("billRegulationAreas"))),
   },
-  handler: async (ctx, { externalId, state, textHash, relevance, shortTitle, gist, regulationAreas }) => {
+  handler: async (ctx, { externalId, state, textHash, relevance, shortTitle, gist, regulationAreas, migrationRowIds }) => {
     const existing = await findBill(ctx, externalId);
-    if (!existing || existing.textHash !== textHash) throw new Error("Bill changed during classification");
+    if (!existing || existing.state !== state || existing.textHash !== textHash) throw new Error("Bill changed during classification");
+    if (migrationRowIds) {
+      const current = await ctx.db.query("billRegulationAreas").withIndex("by_external_id", (q) => q.eq("externalId", externalId)).collect();
+      if (current.length !== migrationRowIds.length || current.some((r) => !migrationRowIds.includes(r._id))) {
+        throw new Error("Annotations changed during migration");
+      }
+    }
     const keys = regulationAreas.map((a) => a.key);
     await invalidate(ctx, state, [...existing.regulationAreas, ...keys]);
-    await ctx.db.patch(existing._id, { relevance, shortTitle, gist, regulationAreas: keys });
+    if (!migrationRowIds) await ctx.db.patch(existing._id, { relevance, shortTitle, gist, regulationAreas: keys });
     await replaceBillAreas(ctx, { externalId, state, textHash, regulationAreas });
   },
 });
@@ -268,6 +281,9 @@ async function replaceBillAreas(
     .collect();
   await Promise.all(old.map((r) => ctx.db.delete(r._id)));
   for (const a of args.regulationAreas) {
+    if (a.takeaways.length > 5 || a.takeaways.some((t) => !t.sectionIds.length || !/^[a-f0-9]{64}$/.test(t.evidenceHash))) {
+      throw new Error("Cannot publish unverified takeaway");
+    }
     await ctx.db.insert("billRegulationAreas", {
       externalId: args.externalId,
       state: args.state,
@@ -275,6 +291,7 @@ async function replaceBillAreas(
       probability: a.probability,
       summary: a.summary,
       takeaways: a.takeaways,
+      evidenceVersion: 1,
       citationVersion: a.citationVersion,
       textHash: args.textHash,
     });
@@ -332,7 +349,7 @@ export const billsForArea = internalQuery({
         date: r.date,
         session: r.session,
         summary: byBill.get(r.externalId)?.summary ?? r.gist,
-        takeaways: byBill.get(r.externalId)?.takeaways ?? [],
+        takeaways: byBill.has(r.externalId) ? publishedTakeaways(byBill.get(r.externalId)!) : [],
       }));
     return { bills: inputs, markerId: marker?._id ?? null };
   },

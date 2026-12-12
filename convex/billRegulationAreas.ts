@@ -1,6 +1,6 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { reviewedCitations } from "./legiscan/citationReviews";
+import { publishedTakeaways } from "./legiscan/citationReviews";
 
 export const list = query({
   args: { state: v.optional(v.string()) },
@@ -9,7 +9,7 @@ export const list = query({
     const rows = state
       ? await query.withIndex("by_state_area", (q) => q.eq("state", state)).collect()
       : await query.collect();
-    return rows.map(reviewedCitations);
+    return rows.map((r) => ({ ...r, takeaways: publishedTakeaways(r) })).filter((r) => r.takeaways.length);
   },
 });
 
@@ -23,7 +23,7 @@ export const summaries = query({
       state: r.state,
       regulationArea: r.regulationArea,
       summary: r.summary,
-      takeawayCount: r.takeaways.length,
+      takeawayCount: publishedTakeaways(r).length,
     }));
   },
 });

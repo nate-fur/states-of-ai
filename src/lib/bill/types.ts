@@ -6,9 +6,7 @@ import type { BillStatus } from "@/lib/map/types";
 import type { CitedClaim } from "./evidence";
 import type { CitationVersion } from "./parse";
 
-export type Takeaway = CitedClaim & {
-  unresolved?: number;
-};
+export type Takeaway = CitedClaim;
 
 export type BillAreaAnnotation = {
   regulationArea: string;

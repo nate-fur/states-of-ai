@@ -1,6 +1,7 @@
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
 import { api } from "../convex/_generated/api";
+import { reviewedCitations } from "../convex/legiscan/citationReviews";
 import schema from "../convex/schema";
 import { citableIds, cite, parseBill, writerSource } from "../src/lib/bill/parse";
 
@@ -139,7 +140,7 @@ test.each([
       /30 days.*shall publish/, /notify the board at least 60 days/, /apply for three years/,
     ],
   },
-])("reviewed citations resolve in both public queries only for revision $textHash", async ({
+])("review hints for revision $textHash resolve but cannot bypass verification", async ({
   externalId, textHash, regulationArea, text, claims, evidence,
 }) => {
   const t = convexTest(schema, modules);
@@ -153,9 +154,12 @@ test.each([
       ...ref, textHash, regulationArea, summary: "", takeaways: claims.map((c) => ({ ...c, text: c.title })),
     });
   });
-  const [row] = await t.query(api.billRegulationAreas.list, {});
+  const review = async () => reviewedCitations(await t.run(async (ctx) => (await ctx.db.get(id))!));
+  const row = await review();
+  expect(row.citationVersion).toBe(2);
+  expect(await t.query(api.billRegulationAreas.list, {})).toEqual([]);
   const detail = await t.query(api.bills.detail, ref);
-  expect(detail?.regulationAreas[0]).toMatchObject({ citationVersion: 2, takeaways: row.takeaways });
+  expect(detail?.regulationAreas[0].takeaways).toEqual([]);
   const lines = parseBill(text);
   row.takeaways.forEach((claim, i) => {
     const passages = claim.sectionIds.map((id) => {
@@ -166,7 +170,7 @@ test.each([
     expect(passages.join(" ")).toMatch(evidence[i]);
   });
   await t.run((ctx) => ctx.db.patch(id, { textHash: "later" }));
-  expect((await t.query(api.billRegulationAreas.list, {}))[0].takeaways).toMatchObject(claims);
+  expect((await review()).takeaways).toMatchObject(claims);
   await t.run((ctx) => ctx.db.patch(id, { textHash, takeaways: row.takeaways.slice(0, 2) }));
-  expect((await t.query(api.billRegulationAreas.list, {}))[0].citationVersion).toBeUndefined();
+  expect((await review()).citationVersion).toBeUndefined();
 });

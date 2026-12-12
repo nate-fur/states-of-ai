@@ -28,7 +28,6 @@ const FOLD_HATCH = "repeating-linear-gradient(135deg,#F1F3F5 0 6px,#FCFCFD 6px 1
 type Flat = {
   k: string; // regulation area key
   focus: string;
-  unresolved: number;
   title: string;
   text: string;
   ids: string[];
@@ -94,7 +93,7 @@ export function BillReader({
         const idxs = t.sectionIds.map((id) => pos.get(id)).filter((i): i is number => i !== undefined).sort((a, b) => a - b);
         flat.push({
           k: a.regulationArea, focus: takeawayFocus(a.regulationArea, i, t.sectionIds[0] ?? ""),
-          title: t.title, text: t.text, ids: t.sectionIds, idxs, unresolved: t.unresolved ?? 0,
+          title: t.title, text: t.text, ids: t.sectionIds, idxs,
         });
       }
     }
@@ -205,11 +204,9 @@ export function BillReader({
   const provenance = ["Text from LegiScan", data?.textInfo?.textType, data?.textInfo?.textDate].filter(Boolean).join(" · ");
   const hint = billRec && billRec.regulationAreas.length === 0
     ? "This bill falls outside the current policy rubrics and does not affect the state’s grades."
-    : active && active.idxs.length === 0
-      ? "No supporting passage could be confirmed. The full text is shown without highlights."
-      : active
-        ? "Expand a fold to read around the cited passages, or press Esc to clear."
-        : T.length ? "Select a takeaway to see its cited passages, where available." : null;
+    : active
+      ? "Expand a fold to read around the cited passages, or press Esc to clear."
+      : T.length ? "Select a takeaway to see its cited passages." : null;
 
   const renderLine = (l: BillLine, i: number) => {
     const top = l.kind === "section" || l.kind === "act" || l.kind === "chapter";
@@ -363,7 +360,8 @@ export function BillReader({
               <div key={g.k} className="flex flex-col border-b border-hair pt-2.5">
                 <button
                   type="button"
-                  aria-expanded={isOpen}
+                  disabled={!g.items.length}
+                  aria-expanded={g.items.length ? isOpen : undefined}
                   onClick={() => setClosedG((s) => ({ ...s, [g.k]: !s[g.k] }))}
                   className="flex w-full cursor-pointer flex-col gap-2 overflow-hidden border-0 bg-transparent px-7 pt-3 pb-3.5 text-left text-ink"
                 >
@@ -375,7 +373,7 @@ export function BillReader({
                       {area?.label ?? g.k}
                       <InfoDot size={18} text={area?.desc ?? ""} show={tip.show} hide={tip.hide} />
                     </span>
-                    <span className="flex flex-none items-center gap-2">
+                    {g.items.length > 0 && <span className="flex flex-none items-center gap-2">
                       <span className="whitespace-nowrap font-map-mono text-[10px] text-dim">{plural(g.items.length, "takeaway")}</span>
                       <span
                         className="flex h-[18px] w-[18px] items-center justify-center border border-hair-3 text-[11px] leading-none text-ink"
@@ -383,7 +381,7 @@ export function BillReader({
                       >
                         ▾
                       </span>
-                    </span>
+                    </span>}
                   </span>
                   <span className="font-map-serif text-[17px] leading-[1.35] text-ink text-pretty">{g.summary}</span>
                 </button>
@@ -428,13 +426,6 @@ export function BillReader({
                               )}
                             </span>
                           )}
-                          {!citation ? (
-                            <span className="pt-0.5 font-map-mono text-[11px]">No confirmed passage</span>
-                          ) : t.unresolved > 0 && (
-                            <span className="font-map-mono text-[11px]">
-                              {plural(t.unresolved, "citation")} unavailable
-                            </span>
-                          )}
                         </button>
                       );
                     })}
@@ -457,7 +448,7 @@ export function BillReader({
                 <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
                   <span className="min-w-0 font-map-serif text-[15px] normal-case tracking-normal">{active.title}</span>
                   <span className="whitespace-nowrap" style={{ color: "rgba(255,255,255,.55)" }}>
-                    {placeCount === 0 ? "No confirmed passage" : `${data?.textInfo?.textType ?? "Text"} · ${plural(placeCount, "place")}`}
+                    {data?.textInfo?.textType ?? "Text"} · {plural(placeCount, "place")}
                   </span>
                 </span>
                 <button
@@ -466,7 +457,7 @@ export function BillReader({
                   className="flex-none cursor-pointer whitespace-nowrap border bg-transparent px-2 py-1 font-map-mono text-[10px] uppercase tracking-[0.08em] text-[#F7F8FA] hover:bg-[#F7F8FA] hover:text-ink"
                   style={{ borderColor: "rgba(255,255,255,.4)", transition: "background .15s ease, color .15s ease" }}
                 >
-                  {placeCount === 0 ? "Clear selection" : "Show whole bill"}
+                  Show whole bill
                 </button>
               </div>
             )}
