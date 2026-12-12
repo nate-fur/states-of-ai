@@ -2,6 +2,7 @@ import type { ActionCtx } from "../_generated/server";
 import { callWithSchema, type ContentPart } from "./openai";
 import { MAX_TEXT_CHARS, type BillStatus } from "./parse";
 import { outlineVersion, parseBill, writerSource } from "../../src/lib/bill/parse";
+import type { CitedClaim } from "../../src/lib/bill/evidence";
 import { checkEvidence } from "./evidence";
 import type { Area } from "./classify";
 import type { TierBill } from "./tier";
@@ -13,7 +14,7 @@ import type { TierBill } from "./tier";
 // generative model never decides which areas or which tier; those come
 // from Jev (classify.ts, tier.ts) and are passed in.
 
-export type Takeaway = { title: string; text: string; sectionIds: string[] };
+export type Takeaway = CitedClaim;
 
 export type AreaText = { key: string; summary: string; takeaways: Takeaway[]; citationVersion: 2 | 3 };
 
@@ -195,7 +196,7 @@ export async function describeBill(ctx: ActionCtx, input: DescribeInput): Promis
   });
 
   if (!result.shortTitle?.trim() || !result.gist?.trim()) throw new Error("Writer omitted title or gist");
-  // Reject the whole write rather than silently dropping unsupported cites.
+  // Reject structurally invalid ids before judging their content.
   // Sync keeps the prior revision live and the replacement queued.
   const regulationAreas: AreaText[] = input.areas.map((a) => {
     const area = result.regulationAreas?.[a.key];

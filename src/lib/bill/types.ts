@@ -3,12 +3,10 @@
 // and served to the client by /api/bill/{state}/{externalId}.
 
 import type { BillStatus } from "@/lib/map/types";
+import type { CitedClaim } from "./evidence";
 import type { CitationVersion } from "./parse";
 
-export type Takeaway = {
-  title: string; // under 8 words, a claim
-  text: string; // 1-2 sentences
-  sectionIds: string[]; // Only resolvable ids are passed to the reader.
+export type Takeaway = CitedClaim & {
   unresolved?: number;
 };
 

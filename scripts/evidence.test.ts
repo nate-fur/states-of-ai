@@ -61,12 +61,16 @@ test("the Kansas takeaway highlights the schedule in the displayed draft, not th
 
 test.each([
   ["The operator shall report within thirty (30) days.", "Report within 30 days.", true],
+  ["Developers shall report within seventy-two hours.", "Developers must report within 72 hours.", true],
+  ["Developers shall report within twenty-four (24) hours.", "Developers must report within 4 hours.", false],
+  ["Fees are ten thousand dollars per violation.", "Fees are $10,000 per violation.", true],
   ["The operator shall report within 30 months.", "Report within 30 days.", false],
   ["Fees are $5,000 per violation.", "Fees are $50,000 per violation.", false],
   ["The tax rate is 5 percent.", "Tax rate is 5%.", true],
   ["The tax rate is 5 percent.", "Tax rate is 6%.", false],
   ["The board shall publish its meeting schedule.", "Operators must audit privacy controls.", false],
   ["Privacy controls are hereby amended to read as follows:", "Operators must audit privacy controls.", false],
+  ["Data center tax exemptions.", "Data center tax exemptions apply to operators.", false],
 ])("screens the passage %s against %s", (body, text, matches) => {
   const [line] = parseBill(`Sec. 1. ${body}`);
   expect(evidenceIds({ title: "", text, sectionIds: ["s1"] }, new Map([["s1", line]]))).toEqual(matches ? ["s1"] : []);

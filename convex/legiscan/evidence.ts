@@ -1,7 +1,6 @@
 import type { ActionCtx } from "../_generated/server";
 import type { BillLine } from "../../src/lib/bill/parse";
-import { evidenceIds } from "../../src/lib/bill/evidence";
-import type { Takeaway } from "./describe";
+import { evidenceIds, type CitedClaim } from "../../src/lib/bill/evidence";
 import { ask, type NoulQuestion } from "./typesafe";
 
 // The writer sees the whole document. Give the independent judge ONLY the
@@ -9,7 +8,7 @@ import { ask, type NoulQuestion } from "./typesafe";
 const MIN_SUPPORT = 0.8;
 const BATCH_CHARS = 40_000;
 
-function question(claim: Takeaway, passages: ReadonlyMap<string, BillLine>): NoulQuestion {
+function question(claim: CitedClaim, passages: ReadonlyMap<string, BillLine>): NoulQuestion {
   return {
     type: "noul",
     instructions: {
@@ -27,9 +26,9 @@ function question(claim: Takeaway, passages: ReadonlyMap<string, BillLine>): Nou
 
 /** Mutate the draft before publication, never the stored bill. Uncertain
  * evidence loses its highlight; a provider failure follows normal retry. */
-export async function checkEvidence(ctx: ActionCtx, claims: Takeaway[], passages: ReadonlyMap<string, BillLine>) {
+export async function checkEvidence(ctx: ActionCtx, claims: CitedClaim[], passages: ReadonlyMap<string, BillLine>) {
   let calls = 0;
-  let batch: Takeaway[] = [];
+  let batch: CitedClaim[] = [];
   let questions: Record<string, NoulQuestion> = {};
   let size = 0;
   async function flush() {
