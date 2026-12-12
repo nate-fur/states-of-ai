@@ -93,14 +93,17 @@ type BillRegulationArea = {
     sectionIds: string[];  // provisions that carry it, e.g. "c22602-b-1" = § 22602(b)(1)
   }[];                     // 1-5, most important first
   textHash: string;        // the text these were written against
+  citationVersion?: 2;     // outline used by the writer; absent for legacy annotations
   reviewedAt?: string;     // ISO date once a person has checked them
 };
 ```
 
 Section ids come from `src/lib/bill/parse.ts`, which turns the stored text
 into provisions with stable ids: `c<section>[-<sub>…]` for codified sections
-and `s<n>` for uncodified act sections. The classifier sees the same ids the
-reader computes, so a takeaway's citations always resolve.
+and `s<n>` for uncodified act sections. Version 2 also labels definitions
+(`s3:def:online_service`) and qualifies repeated ids (`s3-a~1`, `s3-a~2`).
+The reader uses the annotation's outline version and withholds ambiguous or
+missing targets. See [citation accuracy](pipeline.md#citation-accuracy).
 
 ## BillText
 

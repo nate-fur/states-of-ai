@@ -22,7 +22,21 @@ a. a telecommunications service.
 (c) prohibiting direct messaging;
 (2) prohibiting display of location.
 b. Providers shall not prompt changes.
-c. Providers shall offer individual settings.`;
+c. Providers shall offer individual settings.
+6. A provider shall not:
+a. send notifications by default;
+b. send notifications at night.
+7. a. A provider shall not:
+(1) process personal data;
+(2) use personal data for recommendations.
+10. a. Users may:
+(1) communicate preferences;
+(2) review and change personal data.
+b. Recommendations shall follow preferences.
+12. a. Take steps against compulsive use.
+14. c. Injured children may sue:
+(1) $5,000 per violation or treble damages.
+d. Violations constitute injury.`;
 
 const reporting = `1. a. Definitions.
 b. No later than six months, and semi-annually thereafter:
@@ -100,17 +114,30 @@ test.each([
     externalId: "2092601", textHash: "6ee25f2e24745ec44809182af6467d8c", regulationArea: "chatbots", text: privacy,
     claims: [
       { title: "Chatbot features alone don't trigger coverage", sectionIds: ["s3-a-1", "s3-a-2", "s3-a-3", "s3"] },
+      { title: "Services must address compulsive use", sectionIds: ["s12-a", "s6-a", "s6-b"] },
       { title: "The strongest privacy settings come first", sectionIds: ["s4-c", "s4-a-1", "s4-a"] },
+      { title: "Young users get control over recommendations", sectionIds: ["s7-a-2", "s10-a-1", "s10-a-2", "s10-b"] },
+      { title: "Young users and parents can sue", sectionIds: ["s14-c-1", "s14-c", "s14-d"] },
     ],
-    evidence: [/central feature.*solely provides/, /highest level of privacy.*prohibiting direct messaging/],
+    evidence: [
+      /central feature.*solely provides/, /compulsive use.*notifications/,
+      /highest level of privacy.*prohibiting direct messaging/, /recommendations.*preferences/,
+      /treble damages.*may sue/,
+    ],
   },
   {
     externalId: "2109445", textHash: "fe097d2e4fd8fb4e9872d1109d41ee93", regulationArea: "dc", text: reporting,
     claims: [
       { title: "Reports are due twice a year", sectionIds: ["s1-d-2", "s1-b"] },
       { title: "State incentives require extra reporting", sectionIds: ["s1-c-1", "s1-b-2"] },
+      { title: "Basic reports go online within 30 days", sectionIds: ["s1-d-1"] },
+      { title: "Major changes require 60 days’ notice", sectionIds: ["s1-e"] },
+      { title: "Reporting starts with a three-year period", sectionIds: ["s1-f"] },
     ],
-    evidence: [/semi-annually.*on-site power.*source of water/, /Incentive recipients.*voluntarily/],
+    evidence: [
+      /semi-annually.*on-site power.*source of water/, /Incentive recipients.*voluntarily/,
+      /30 days.*shall publish/, /notify the board at least 60 days/, /apply for three years/,
+    ],
   },
 ])("reviewed citations resolve in both public queries only for revision $textHash", async ({
   externalId, textHash, regulationArea, text, claims, evidence,
@@ -140,4 +167,6 @@ test.each([
   });
   await t.run((ctx) => ctx.db.patch(id, { textHash: "later" }));
   expect((await t.query(api.billRegulationAreas.list, {}))[0].takeaways).toMatchObject(claims);
+  await t.run((ctx) => ctx.db.patch(id, { textHash, takeaways: row.takeaways.slice(0, 2) }));
+  expect((await t.query(api.billRegulationAreas.list, {}))[0].citationVersion).toBeUndefined();
 });
