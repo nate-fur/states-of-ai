@@ -1,5 +1,7 @@
 # Bill takeaway handoff — December 12, 2026
 
+> **Update, December 14, 2026 (second agent session).** Work continued on branch `claude/friendly-dijkstra-nlqkra`, which contains every PR #4 commit plus the session 2 commits. No pull request is open for it; PR #4 itself was not changed. The sections below are kept as written. Amendments are marked "Session 2". Start with [Session 2 summary](#session-2-summary-dec-14), then [Verification requested](#verification-requested-from-the-next-agent) and [Next steps from Dec 14](#next-steps-from-dec-14). Nothing was deployed, merged or written to production.
+
 Continue on `cursor/takeaway-evidence-2d49`, [PR #4](https://github.com/nate-fur/states-of-ai/pull/4), base `main`. **Research checkpoint, not ready for nationwide rollout.** The user asked to stop here to limit coding-agent costs. Don't start another paid run, change caps, deploy, merge or migrate production without a new go-ahead. No trial results were written to production. An earlier five-bill preview used Sol and reviewed mappings; it is not evidence of the current results.
 
 ## Goal and work saved
@@ -46,11 +48,67 @@ Same 30 bills, current stored texts, `gpt-6-luna` + Jev, run from the cloud sess
 
 **Prompt experiment (reverted).** Adding "Never merge separate duties to fit more rules under the limit; with more than five, keep the five most important" to the selector prompt gave 28/30 bills and 108 takeaways (`rerun-2026-12-12-21-18.json`), but highlights got broader, not narrower: max 42 lines (was 23), 16 multi-section (was 11), 21 over eight lines (was 16). The widest were the model's own selections (PA SB 1384: 28 and 42 lines across 3–6 sections), not automatic completion. Per-bill counts swung both ways (PA SB 1349 8→3, MN SF 5303 4→7, DE HB 404 2→0), so run-to-run noise exceeds the effect. The "one rule per group" design predates this work (see `selectPrompt` at `587bb32`); a code guard that splits groups was rejected because it could separate a duty from an unrecognized exception.
 
-## Next steps, in order
+## Next steps, in order (original, Dec 12; status in [Session 2 summary](#session-2-summary-dec-14))
 
 1. Reproduce the five empty results offline. **AK SB 250:** confirm the exclusion includes both thresholds, not page header “34”. **PA HR 564:** `RESOLVED` directives were merged with preamble prose; isolate the actual study and reporting obligation without implying a mandate on data centers. **PA SB 806:** one overly broad advertising group scored 0.73; separate duties and keep the subsection (b) exceptions. **PA SB 1344:** separate repeal, reporting, transfer and spending conditions; do not present the bracketed repealed incentive as current. **NJ A 4015:** child privacy bill tagged chatbots; evaluate the tag rather than inventing a chatbot rule.
 2. **Partly done (Dec 12, second session):** `describeBill`/`migrateTakeaways` now return unpersisted `diagnostics` with a reason per lost rule and kept-highlight size/scope ([pipeline](pipeline.md#citation-accuracy)); tested offline only. Still to do: regression fixtures for the five bills above (blocked on this VM: no bill text, Convex or LegiScan access). Original item: add small regression fixtures, record why each area is empty (no anchor, no selection, incomplete group, abstention, local filter, judge veto), and measure highlight length and scope, not just counts. Avoid attaching unrelated clauses or treating all exceptions as a single rule.
 3. If authorized, rerun the same sample and automate a **fresh** 100–150-bill holdout, with manual review of difficult cases. Proposed target: ≥95% coverage of genuinely relevant bills, all omissions explained, no material reversals in review. Report before any nationwide action.
+
+## Session 2 summary (Dec 14)
+
+Status of the original next steps:
+
+1. **Done.** All five empty results were reproduced from the stored production texts and explained (table under "Session 2: offline fixes"). AK SB 250, PA SB 806 and PA SB 1344 were fixed; PA HR 564 regained takeaways through the parser and grouping changes; NJ A 4015 is correctly empty (wrong classifier tag).
+2. **Done.** Per-area `diagnostics` (reason for every lost rule, highlight size and scope) are returned by `describeBill` and `migrateTakeaways`, never persisted. Judge-vetoed and filtered drafts keep their wording. Regression fixtures: `data/samples/evidence/` (AK SB 250, PA SB 806, PA SB 1344) with tests in `scripts/evidence.test.ts`.
+3. **Partly done.** The same 30-bill sample was rerun three times (results in `data/trials/`). The holdout was **not** started.
+
+Code changes (all offline-tested; 59 tests, both typechecks, ESLint and parser checks pass):
+
+- `src/lib/bill/evidence.ts`: lead-ins without colons (subdivisions and paragraphs only, never headings or `Headnote.--`); "Subsection (a) shall not include …" attaches to groups citing (a) with all its items; `deletedIds` marks lines wholly inside matched `[...]` (repealed or deleted text) as never citable; a lead-in followed only by deleted text ("… is repealed:") stands on its own; `highlightStats`.
+- `convex/legiscan/describe.ts` / `evidence.ts`: deleted lines are shown to the selector untagged; a selection that copies one loses only that rule (`deleted-text`).
+- `src/lib/bill/parse.ts`: **outline v5** (now `CURRENT_OUTLINE`). Alaska `* Sec. 1.` reads as a bill section (AK SB 250 subsection (r) becomes citable as `s1-r`); restated numerals ("thirty (30) days", "one (1) or more", "five (5) years") stay in the sentence. v4 parses are unchanged. `convex/schema.ts` and `convex/legiscan/db.ts` accept `citationVersion: 5`, so **a deploy is required before any v5 write**.
+- `scripts/trial-rerun.mts`: paid, read-only rerun of the 30-bill sample (production read queries only; no Convex writes; call caps 220 OpenAI / 60 Jev; five bills at a time; `TRIAL_IDS` for a subset).
+
+Trial results (`gpt-6-luna` + Jev, same 30 bills):
+
+| Run | Bills with takeaways | Takeaways | Notes |
+|---|---|---|---|
+| Original refined Luna (Dec 12, before session 2) | 26/30 | 99 | from this doc |
+| Revised Luna `scope1` (Dec 12) | 25/30 | 92 | from this doc |
+| `rerun-2026-12-12-21-08.json` | 27/30 | 104 | session 2 fixes |
+| `rerun-2026-12-12-21-10.json` | 3/3 | 7 | AK SB 250, PA SB 806, PA SB 1344 after the repeal fix |
+| `rerun-2026-12-12-21-18.json` | 28/30 | 108 | with a selector prompt sentence that was then **reverted** |
+
+Runs are noisy: the same bill can swing from 8 to 3 or from 0 to 3 between runs, so a single run's counts are not reliable. Only NJ A 4015 is expected to be empty. Spend was not metered in dollars: about 310 OpenAI calls and 59 Jev calls across the three runs, each run similar in volume to the earlier ~$1.50 trial. Check the provider dashboards before more paid runs.
+
+Decisions the user made in this session:
+
+- Struck-through text in amended PA prints (e.g. PA HR 564, PA HB 2006) gets **no special handling** for now. Plain text from the PDF cannot tell struck from inserted wording.
+- **No reader-side check** that hides already-published takeaways citing `[...]` text. A verification-only migration would drop them when authorized.
+- "One rule per group" was already the design (`selectPrompt` at `587bb32`). A code guard that splits groups was rejected because it can separate a duty from an exception the code does not recognize.
+
+Environment notes for a cloud session: the personal environment `states-of-ai` allows `superb-hippopotamus-315.convex.cloud` (public read queries need no key) and has network secrets for `api.openai.com` and `api.typesafe.ai`. Node needs `NODE_USE_ENV_PROXY=1`; pass placeholder keys (`proxy-injected`) so the code starts. There is no Convex deploy key in the environment.
+
+## Verification requested from the next agent
+
+Before building on this work, confirm each item and record anything that is wrong:
+
+1. **Checks pass:** `npm test` (59 tests and four parser checks), `npx tsc --noEmit --incremental false`, `npx tsc -p convex/tsconfig.json`, ESLint on changed files, `git diff --check`.
+2. **Grouping changes do only what is claimed.** For the 30 sample texts (fetch with the `bills:list` / `bills:detail` read queries), compare single-id `evidenceGroups` results against `587bb32`. Expected changes: AK SB 250, PA SB 806, PA SB 1344, WA HB 1170 (lead-ins without colons). A heading must never become a lead-in (an earlier draft dropped all of AZ HB 4080).
+3. **Outline v5 ids:** compare `citableIds` at v4 and v5 for the same texts. Expected changes only in AK SB 250, RI S 2010, RI S 2499 and TN HB 1898, and v4 output identical to `587bb32`.
+4. **Deleted text:** PA SB 1344's repealed Article XXIX-D (156 of 182 lines) is never offered or cited; AK's `[DELETED TEXT BRACKETED]` page headers delete nothing; partially bracketed lines stay citable.
+5. **Takeaway accuracy, by hand:** read a sample of kept takeaways in `data/trials/` against their highlighted passages, at least AK SB 250, PA SB 806, PA SB 1344, PA HR 564, TN HB 1898 and two bills not named here. Watch for dropped conditions, "either" vs "both" thresholds, permissions read as duties, and PA HR 564 items that may be struck text.
+6. **Nothing reader-facing changed:** `diagnostics` never reaches stored annotations (`regulationAreas` keys stay `key`, `summary`, `citationVersion`, `takeaways`), and the reader does not use `deletedIds`.
+7. **The prompt revert is complete:** `git diff 587bb32 -- convex/legiscan/describe.ts` must show no change to `selectPrompt` or the writer prompt.
+8. **No secrets or signed URLs** in commits or `data/trials/`.
+
+## Next steps from Dec 14
+
+1. **Verify** (section above). Fix and document anything that fails before going further.
+2. **Holdout (needs user approval; paid).** Draw a fresh 100–150-bill sample not in the 30, stratified by state, category and status, and run `scripts/trial-rerun.mts` against it (it needs a sample-list option). Hand-review the difficult cases. Targets: ≥95% coverage of genuinely relevant bills, every omission explained by its diagnostic reason, no material reversals. Because single runs are noisy, consider two runs per bill and report the spread.
+3. **Broad highlights.** Still open: 16 of 108 highlights span several sections (PA SB 1384 up to 42 lines). Options: leave as is (judge-verified), or raise the five-group limit for bills with many rules (more writer calls). Do not add an automatic splitter.
+4. **Known gaps, lower priority:** NJ A 4015's wrong `chatbots` tag (classifier); PA SB 1344 Section 2 group fails because quoted definitions break its `(e)` list; writer phrasing "The excerpt repeals …"; PA `<--` margin markers left in text; struck text in amended PA prints (accepted for now).
+5. **Before any rollout (each needs approval):** deploy (schema accepts v5); add a dollar stop and confirm headroom under the 8,000-call monthly OpenAI cap; then a scoped `redescribe`, or a verification-only migration to drop published claims that cite repealed text. Report results before any nationwide action.
 
 ## Reproduction
 
